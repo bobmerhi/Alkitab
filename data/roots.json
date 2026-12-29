@@ -1,0 +1,8 @@
+{
+  "datasets": [
+    { "book": "quran", "language": "ar", "script": "Arabic", "source": null, "roots": [] },
+    { "book": "torah", "language": "he", "script": "Hebrew (including Aramaic passages where applicable)", "source": null, "roots": [] },
+    { "book": "gospel", "language": "el", "script": "Koine Greek", "source": null, "roots": [] }
+  ],
+  "note": "Empty on purpose: no roots, translations, or lexical meanings are invented. Populate from reviewed original-language corpus data."
+}
