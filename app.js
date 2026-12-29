@@ -15,7 +15,17 @@ const scriptContainer = document.querySelector("#quran-script");
 const scriptStatus = document.querySelector("#script-status");
 const bw = {"'":"ء","|":"آ",">":"أ","&":"ؤ","<":"إ","}":"ئ","A":"ا","b":"ب","p":"ة","t":"ت","v":"ث","j":"ج","H":"ح","x":"خ","d":"د","*":"ذ","r":"ر","z":"ز","s":"س","$":"ش","S":"ص","D":"ض","T":"ط","Z":"ظ","E":"ع","g":"غ","f":"ف","q":"ق","k":"ك","l":"ل","m":"م","n":"ن","h":"ه","w":"و","Y":"ى","y":"ي","a":"َ","u":"ُ","i":"ِ","~":"ّ","o":"ْ","F":"ً","N":"ٌ","K":"ٍ"};
 bw[String.fromCharCode(96)] = "ٰ";
-function toArabic(value) { return [...(value || "")].map(char => bw[char] ?? char).join(""); }
+// Extended Quranic-Corpus transcription marks.
+bw["^"] = "ٓ";
+function toArabic(value) {
+  return [...(value || "")]
+    .map(char => bw[char] ?? char)
+    // The corpus writes hamza + kasra separately; Arabic orthography seats it on ya.
+    .join("")
+    .replace(/ءِ/gu, "ئِ")
+    // These are corpus annotation/segmentation marks, not visible Arabic letters.
+    .replace(/[!"#%+,\\-.:;@\\[\\]_]/gu, "");
+}
 
 function parseQac(text) {
   const roots = new Map(), verses = new Map(), words = new Map();
