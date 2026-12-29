@@ -254,7 +254,7 @@ function showRoot(item) {
       .sort((a,b)=>a.root.localeCompare(b.root,"ar"))
       .slice(0,3);
     connectedRoots.forEach(candidate=>{
-      const representativeForms=(candidate.forms||[]).slice(0,3);
+      const representativeForms=(candidate.forms||[]).slice(0,1);
       representativeForms.forEach(form=>{
         const word=document.createElement("button");
         word.type="button";
