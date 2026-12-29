@@ -58,3 +58,9 @@
 .verse-line{scroll-margin:45% 0}
 .verse-navigation-target{background:#d6b77b20;outline:1px solid #d6b77b80;border-radius:7px;transition:background .3s}
 @media(max-width:650px){.root-letter-index{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.root-letter{padding:6px 2px}.quran-navigation{grid-template-columns:1fr 1fr;gap:7px}.nav-select select{font-size:12px}}
+
+
+/* Full-width workspace: remove outer side frame and use the available viewport. */
+.shell{width:100%;max-width:none;margin:0;padding:48px clamp(12px,2vw,30px) 28px}
+.workspace{border-left:0;border-right:0;border-radius:14px;padding:clamp(16px,2vw,28px)}
+@media(max-width:650px){.shell{padding:34px 10px 22px}.workspace{border-radius:10px;padding:14px}}
