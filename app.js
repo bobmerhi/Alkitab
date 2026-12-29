@@ -125,10 +125,18 @@ function renderScript(verses) {
   scriptStatus.textContent=verses.length.toLocaleString("ar")+" آية · اضغط على الكلمات المرتبطة بجذر";
 }
 function openRoot(sourceRoot) {
-  const item=books.quran.roots.find(x=>x.source_root===sourceRoot);
-  if (!item) return;
-  activeBook="quran"; selectedRoot=sourceRoot;
-  // Keep the root visible in the index even when it belongs to another letter.
+  // Resolve both the corpus transliteration and the displayed Arabic root.
+  const arabicRoot=toArabic(sourceRoot||"");
+  const item=books.quran.roots.find(x=>
+    x.source_root===sourceRoot || x.root===sourceRoot || x.root===arabicRoot
+  );
+  if (!item) {
+    console.warn("Al-Kitab: clicked word root was not found in the loaded root index:",sourceRoot);
+    return;
+  }
+  activeBook="quran";
+  selectedRoot=item.source_root;
+  // Synchronize the alphabet index before rendering the selected root.
   selectedRootLetter=rootInitial(item.root);
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.book==="quran"));
   scriptSection.hidden=false; showRoot(item); render();
@@ -136,7 +144,9 @@ function openRoot(sourceRoot) {
   detail.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function rootInitial(root) {
-  const first=[...(root||"")][0]||"";
+  // Ignore Arabic combining marks so the index follows the actual first letter.
+  const clean=(root||"").normalize("NFC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"");
+  const first=[...clean][0]||"";
   return "أإآٱ".includes(first) ? "ا" : first;
 }
 function renderRootLetterIndex() {
