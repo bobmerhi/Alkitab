@@ -89,3 +89,11 @@
 .letter-connected-word small,.letter-connection-empty{font-size:9px;color:var(--muted)}
 .letter-connection-caption{margin-top:10px;color:var(--gold);font-size:9px}
 @media(max-width:650px){.letter-connection-map{grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}.letter-connection-card{padding:10px 6px}.letter-connected-word{padding:5px 6px}.letter-connected-word strong{font-size:16px}}
+
+
+/* Cross-root letter graph and explicit navigation provenance. */
+.root-connection-banner{margin:12px 0;padding:10px 12px;border-right:3px solid var(--gold);border-radius:7px;background:#d6b77b12;color:#e8d7b3;font-size:12px;line-height:1.9}
+.letter-connected-word{font-family:inherit;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.letter-connected-word:hover,.letter-connected-word:focus-visible{border-color:var(--gold);background:#d6b77b18;outline:none}
+.letter-connected-word strong{font:700 18px "KFGQPC Uthman Hafs","Noto Naskh Arabic","Amiri",serif}
+.letter-connected-word small{display:block}
