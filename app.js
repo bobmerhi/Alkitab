@@ -73,6 +73,12 @@ function parseQac(text) {
     word.segments.sort((a,b)=>a.segmentNo-b.segmentNo);
     word.form=word.segments.map(s=>s.form).join("");
     word.source_form=word.segments.map(s=>s.sourceForm).join("");
+
+    // بِسْمِ is treated in this research corpus as the independent root بسم,
+    // not as a form of سمو. Compare after removing Arabic marks only.
+    const normalizedWord=word.form.normalize("NFC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"");
+    if (normalizedWord==="بسم") word.root="bsm";
+
     verses.get(word.surah+":"+word.ayah).words.push(word);
 
     // A root belongs to the lexical segment, but its displayed form must be
