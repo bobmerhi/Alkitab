@@ -34,7 +34,7 @@ const rootLetterIndex = document.querySelector("#root-letter-index");
 const surahSelect = document.querySelector("#surah-select");
 const ayahSelect = document.querySelector("#ayah-select");
 const arabicRootLetters = ["ء","ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
-let selectedRootLetter = "ء";
+let selectedRootLetter = "ا";
 
 const bw = {"'":"ء","|":"آ",">":"أ","&":"ؤ","<":"إ","}":"ئ","A":"ا","b":"ب","p":"ة","t":"ت","v":"ث","j":"ج","H":"ح","x":"خ","d":"د","*":"ذ","r":"ر","z":"ز","s":"س","$":"ش","S":"ص","D":"ض","T":"ط","Z":"ظ","E":"ع","g":"غ","f":"ف","q":"ق","k":"ك","l":"ل","m":"م","n":"ن","h":"ه","w":"و","Y":"ى","y":"ي","a":"َ","u":"ُ","i":"ِ","~":"ّ","o":"ْ","F":"ً","N":"ٌ","K":"ٍ"};
 bw[String.fromCharCode(96)] = "ٰ";
