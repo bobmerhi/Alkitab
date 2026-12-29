@@ -43,3 +43,18 @@
 .occurrence-verse-text{margin:0;color:#f1eee6;font:23px/2.2 "KFGQPC Uthman Hafs","Noto Naskh Arabic","Amiri",serif;text-align:right;direction:rtl}
 .occurrence-word{display:inline}
 .occurrence-word-match{color:var(--gold);background:#d6b77b18;border-bottom:1px solid var(--gold);border-radius:3px}
+
+
+/* Corpus-style Arabic root alphabet index */
+.root-letter-index{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:12px 0 10px;border-bottom:1px solid #ffffff12}
+.root-letter{min-width:0;padding:7px 3px;background:#17232d;border:1px solid #ffffff12;border-radius:7px;color:var(--text);font:600 17px "KFGQPC Uthman Hafs","Noto Naskh Arabic","Amiri",serif;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.root-letter:hover,.root-letter.active{background:#d6b77b18;border-color:var(--gold);color:var(--gold)}
+.root-letter:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.root-list{max-height:520px;overflow:auto}
+.quran-navigation{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 15px}
+.nav-select{display:grid;gap:5px;color:var(--muted);font:600 11px "IBM Plex Sans Arabic",sans-serif}
+.nav-select select{width:100%;min-width:0;height:42px;padding:0 11px;background:#17232d;border:1px solid #ffffff20;border-radius:8px;color:var(--text);font:14px "IBM Plex Sans Arabic",sans-serif}
+.nav-select select:disabled{opacity:.45;cursor:not-allowed}
+.verse-line{scroll-margin:45% 0}
+.verse-navigation-target{background:#d6b77b20;outline:1px solid #d6b77b80;border-radius:7px;transition:background .3s}
+@media(max-width:650px){.root-letter-index{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.root-letter{padding:6px 2px}.quran-navigation{grid-template-columns:1fr 1fr;gap:7px}.nav-select select{font-size:12px}}
