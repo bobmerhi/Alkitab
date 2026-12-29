@@ -34,3 +34,12 @@
   font-kerning:normal;
   text-rendering:optimizeLegibility;
 }
+
+
+.occurrences-heading{margin-top:26px!important;padding-top:16px;border-top:1px solid #ffffff18}
+.occurrence-verses{display:grid;gap:10px;margin-top:12px}
+.occurrence-verse{padding:13px 15px;background:#17232d;border:1px solid #ffffff12;border-radius:10px}
+.occurrence-reference{font:600 12px "IBM Plex Sans Arabic",sans-serif;color:var(--gold);margin-bottom:7px}
+.occurrence-verse-text{margin:0;color:#f1eee6;font:23px/2.2 "KFGQPC Uthman Hafs","Noto Naskh Arabic","Amiri",serif;text-align:right;direction:rtl}
+.occurrence-word{display:inline}
+.occurrence-word-match{color:var(--gold);background:#d6b77b18;border-bottom:1px solid var(--gold);border-radius:3px}
