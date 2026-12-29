@@ -60,4 +60,18 @@ document.querySelectorAll(".tab").forEach(button => button.addEventListener("cli
   search.value = ""; render();
 }));
 search.addEventListener("input", render);
+async function loadRootData() {
+  try {
+    const response = await fetch("./data/roots.json");
+    if (!response.ok) throw new Error("Could not load root data");
+    const payload = await response.json();
+    for (const dataset of payload.datasets || []) {
+      if (books[dataset.book]) books[dataset.book].roots = dataset.roots || [];
+    }
+  } catch (error) {
+    console.error("Al-Kitab data load failed:", error);
+  }
+  render();
+}
 render();
+loadRootData();
