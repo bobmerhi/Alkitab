@@ -17,9 +17,19 @@
 .verse-marker{display:inline-block;color:var(--gold);font:15px "Amiri",serif;margin:0 5px;white-space:nowrap}
 @media(max-width:650px){.script-section{padding:13px}.quran-script{padding:12px;max-height:60vh}.verse-line{font-size:21px}.script-heading{align-items:flex-start;flex-direction:column}}
 
+/* KFGQPC Uthmanic Script HAFS — Quran text typeface.
+   Pinned source revision; used only for Quran text. */
+@font-face{
+  font-family:"KFGQPC Uthman Hafs";
+  src:url("https://raw.githubusercontent.com/mustafa0x/qpc-fonts/f93bf5f3/various-woff2/UthmanicHafs1%20Ver09.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+
 /* Quran text: use a font with reliable Arabic hamza and diacritic mark positioning. */
 .quran-script,.verse-line,.script-word{
-  font-family:"Noto Naskh Arabic","Amiri",serif;
+  font-family:"KFGQPC Uthman Hafs","Noto Naskh Arabic","Amiri",serif;
   font-feature-settings:"ccmp" 1,"mark" 1,"mkmk" 1;
   font-kerning:normal;
   text-rendering:optimizeLegibility;
