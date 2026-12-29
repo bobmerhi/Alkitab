@@ -223,6 +223,16 @@ function showEmpty() {
   const para=document.createElement("p"); para.textContent="اضغط على كلمة في النص أو اختر جذراً لعرض صِيَغه ومواضع وروده.";
   detail.append(symbol,heading,para);
 }
+
+const LETTER_RESEARCH_KEY="alkitab-letter-research-v1";
+function loadLetterResearch(){
+  try{return JSON.parse(localStorage.getItem(LETTER_RESEARCH_KEY)||"{}");}
+  catch(error){console.warn("Al-Kitab research data could not be read:",error);return {};}
+}
+function saveLetterResearch(data){
+  try{localStorage.setItem(LETTER_RESEARCH_KEY,JSON.stringify(data));}
+  catch(error){alert("تعذّر حفظ البحث في هذا المتصفح.");}
+}
 function showRoot(item) {
   detail.className=""; detail.replaceChildren();
   const root=document.createElement("div"); root.className="detail-root"; root.textContent=item.root;
@@ -230,64 +240,134 @@ function showRoot(item) {
   const meta=document.createElement("p"); meta.className="detail-meta"; meta.textContent="عدد مواضع الكلمات: "+item.occurrence_count.toLocaleString("ar");
   const connectionHeading=document.createElement("h3");
   connectionHeading.className="letter-connections-heading";
-  connectionHeading.textContent="خريطة الحروف والجذور والكلمات";
+  connectionHeading.textContent="روابط الحروف · البحث";
   const connectionNote=document.createElement("p");
   connectionNote.className="letter-connections-note";
-  connectionNote.textContent="كل حرف يعرض كلمات من جذور أخرى تشترك معه في الحرف نفسه. اضغط على أي كلمة لفتح جذرها ورؤية صلة الاشتراك.";
+  connectionNote.textContent="أضف كلمة قرآنية لكل حرف باختيار السورة والآية ثم الكلمة نفسها. الآية المختارة هي الدليل الأساسي المحفوظ مع الرابط؛ ويمكن إضافة أدلة أخرى وملاحظات.";
   const connectionMap=document.createElement("div");
   connectionMap.className="letter-connection-map";
   const cleanArabic=value=>(value||"").normalize("NFC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"");
   const rootLetters=[...new Set([...cleanArabic(item.root)])];
+  const researchData=loadLetterResearch();
   rootLetters.forEach((letter,index)=>{
     const card=document.createElement("section");
-    card.className="letter-connection-card";
+    card.className="letter-connection-card research-letter-card";
     const node=document.createElement("div");
     node.className="letter-connection-node";
     node.textContent=letter;
-    const connector=document.createElement("div");
-    connector.className="letter-connection-stem";
-    const words=document.createElement("div");
-    words.className="letter-connection-words";
-    // Find other lexical roots whose root spelling contains this exact letter.
-    const connectedRoots=(books.quran.roots||[])
-      .filter(candidate=>candidate.source_root!==item.source_root && [...cleanArabic(candidate.root)].includes(letter))
-      .sort((a,b)=>a.root.localeCompare(b.root,"ar"))
-      .slice(0,3);
-    connectedRoots.forEach(candidate=>{
-      const representativeForms=(candidate.forms||[]).slice(0,1);
-      representativeForms.forEach(form=>{
-        const word=document.createElement("button");
-        word.type="button";
-        word.className="letter-connected-word";
-        word.title="افتح الجذر "+candidate.root;
-        const label=document.createElement("strong");
-        label.textContent=form.form;
-        const rootLabel=document.createElement("small");
-        rootLabel.textContent="الجذر: "+candidate.root;
-        const places=document.createElement("small");
-        places.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
-        word.append(label,rootLabel,places);
-        word.addEventListener("click",()=>openRoot(candidate.source_root,{
-          fromRoot:item.source_root,fromRootArabic:item.root,letter
-        }));
-        words.append(word);
-      });
-    });
-    if(!connectedRoots.length){
-      const none=document.createElement("small");
-      none.className="letter-connection-empty";
-      none.textContent="لا توجد جذور أخرى تشترك بهذا الحرف في البيانات الحالية";
-      words.append(none);
-    }
     const caption=document.createElement("div");
     caption.className="letter-connection-caption";
-    caption.textContent="الحرف "+(index+1)+" · جذور تشترك في "+letter;
-    card.append(node,connector,words,caption);
+    caption.textContent="الحرف "+(index+1)+" · "+letter;
+    const controls=document.createElement("div");
+    controls.className="research-evidence-controls";
+    const surahLabel=document.createElement("label");
+    surahLabel.className="research-field";
+    surahLabel.textContent="السورة";
+    const surahPicker=document.createElement("select");
+    surahPicker.className="research-select";
+    surahPicker.append(new Option("اختر السورة",""));
+    const availableSurahs=[...new Set([...quranVersesByKey.values()].map(v=>v.surah))].sort((a,b)=>a-b);
+    availableSurahs.forEach(number=>surahPicker.append(new Option(surahNames[number-1]||String(number),String(number))));
+    surahLabel.append(surahPicker);
+    const ayahLabel=document.createElement("label");
+    ayahLabel.className="research-field";
+    ayahLabel.textContent="الآية";
+    const ayahPicker=document.createElement("select");
+    ayahPicker.className="research-select";
+    ayahPicker.disabled=true;
+    ayahPicker.append(new Option("اختر الآية",""));
+    ayahLabel.append(ayahPicker);
+    const wordLabel=document.createElement("label");
+    wordLabel.className="research-field";
+    wordLabel.textContent="الكلمة من الآية";
+    const wordPicker=document.createElement("select");
+    wordPicker.className="research-select";
+    wordPicker.disabled=true;
+    wordPicker.append(new Option("اختر الكلمة",""));
+    wordLabel.append(wordPicker);
+    const extraLabel=document.createElement("label");
+    extraLabel.className="research-field research-extra-field";
+    extraLabel.textContent="أدلة إضافية / ملاحظات (اختياري)";
+    const extraInput=document.createElement("textarea");
+    extraInput.className="research-extra-input";
+    extraInput.rows=2;
+    extraInput.placeholder="أضف آيات أخرى أو ملاحظاتك البحثية...";
+    extraLabel.append(extraInput);
+    const addButton=document.createElement("button");
+    addButton.type="button";
+    addButton.className="research-add-button";
+    addButton.textContent="إضافة الرابط وحفظ الدليل";
+    addButton.disabled=true;
+    surahPicker.addEventListener("change",()=>{
+      ayahPicker.replaceChildren(new Option("اختر الآية",""));
+      wordPicker.replaceChildren(new Option("اختر الكلمة",""));
+      wordPicker.disabled=true; addButton.disabled=true;
+      const surah=Number(surahPicker.value);
+      const ayahs=[...quranVersesByKey.values()].filter(v=>v.surah===surah).sort((a,b)=>a.ayah-b.ayah);
+      ayahs.forEach(v=>ayahPicker.append(new Option("الآية "+v.ayah,String(v.ayah))));
+      ayahPicker.disabled=!surah||!ayahs.length;
+    });
+    ayahPicker.addEventListener("change",()=>{
+      wordPicker.replaceChildren(new Option("اختر الكلمة",""));
+      const verse=quranVersesByKey.get(surahPicker.value+":"+ayahPicker.value);
+      if(verse) verse.words.forEach((w,i)=>{
+        const option=new Option(w.form+" · "+(w.root?"الجذر "+toArabic(w.root):"بلا جذر مسجل"),String(i));
+        wordPicker.append(option);
+      });
+      wordPicker.disabled=!verse||!verse.words.length;
+      addButton.disabled=true;
+    });
+    wordPicker.addEventListener("change",()=>{addButton.disabled=wordPicker.value==="";});
+    addButton.addEventListener("click",()=>{
+      const verse=quranVersesByKey.get(surahPicker.value+":"+ayahPicker.value);
+      const word=verse?.words[Number(wordPicker.value)];
+      if(!word) return;
+      const key=item.source_root+"|"+letter;
+      const all=loadLetterResearch();
+      if(!all[key]) all[key]=[];
+      const duplicate=all[key].some(x=>x.surah===verse.surah&&x.ayah===verse.ayah&&x.wordNo===word.wordNo);
+      if(duplicate){extraInput.value="";return;}
+      all[key].push({surah:verse.surah,ayah:verse.ayah,wordNo:word.wordNo,word:word.form,sourceRoot:word.root||null,root:word.root?toArabic(word.root):null,extraEvidence:extraInput.value.trim()});
+      saveLetterResearch(all);
+      showRoot(item);
+    });
+    controls.append(surahLabel,ayahLabel,wordLabel,extraLabel,addButton);
+    const entries=document.createElement("div");
+    entries.className="research-saved-entries";
+    const saved=(researchData[item.source_root+"|"+letter]||[]);
+    if(!saved.length){
+      const empty=document.createElement("small");
+      empty.className="letter-connection-empty";
+      empty.textContent="لم تضف كلمات لهذا الحرف بعد.";
+      entries.append(empty);
+    }
+    saved.forEach((entry,entryIndex)=>{
+      const row=document.createElement("div");
+      row.className="research-saved-entry";
+      const wordButton=document.createElement("button");
+      wordButton.type="button";
+      wordButton.className="letter-connected-word";
+      const wordName=document.createElement("strong"); wordName.textContent=entry.word;
+      const ref=document.createElement("small"); ref.textContent=(surahNames[entry.surah-1]||"السورة "+entry.surah)+" · "+entry.ayah;
+      const rootName=document.createElement("small"); rootName.textContent="الجذر: "+(entry.root||"غير محدد");
+      wordButton.append(wordName,ref,rootName);
+      if(entry.sourceRoot) wordButton.addEventListener("click",()=>openRoot(entry.sourceRoot,{fromRoot:item.source_root,fromRootArabic:item.root,letter,word:entry.word,surah:entry.surah,ayah:entry.ayah}));
+      const extra=document.createElement("p");
+      extra.className="research-extra-display";
+      extra.textContent=entry.extraEvidence||"";
+      const remove=document.createElement("button");
+      remove.type="button"; remove.className="research-remove-button"; remove.textContent="حذف";
+      remove.addEventListener("click",()=>{
+        const all=loadLetterResearch(); const k=item.source_root+"|"+letter;
+        all[k]=(all[k]||[]).filter((_,i)=>i!==entryIndex); saveLetterResearch(all); showRoot(item);
+      });
+      row.append(wordButton,remove);
+      if(entry.extraEvidence) row.append(extra);
+      entries.append(row);
+    });
+    card.append(node,caption,controls,entries);
     connectionMap.append(card);
   });
-  const connectionProof=document.createElement("p");
-  connectionProof.className="letter-connections-note";
-  connectionProof.textContent="المعيار هنا هو وجود الحرف نفسه في كتابة الجذر؛ لا يعني ذلك وحده وجود صلة اشتقاقية أو دلالية.";
   const heading=document.createElement("h3"); heading.textContent="الكلمات والصيغ الواردة";
   const forms=document.createElement("div"); forms.className="form-list";
   for (const form of item.forms||[]) {
@@ -323,7 +403,7 @@ function showRoot(item) {
   } else {
     connectionBanner.textContent="اختر كلمة من خريطة الحروف لعرض جذرها وبيان الحرف المشترك الذي أوصلك إليها.";
   }
-  detail.append(root,raw,meta,connectionBanner,connectionHeading,connectionNote,connectionMap,connectionProof,heading,forms,versesHeading,versesList);
+  detail.append(root,raw,meta,connectionBanner,connectionHeading,connectionNote,connectionMap,heading,forms,versesHeading,versesList);
 }
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
   activeBook=button.dataset.book; selectedRoot=null; rootConnectionContext=null;
