@@ -226,6 +226,49 @@ function showRoot(item) {
   const root=document.createElement("div"); root.className="detail-root"; root.textContent=item.root;
   const raw=document.createElement("p"); raw.className="detail-meta"; raw.textContent="رمز الجذر في المصدر: "+item.source_root;
   const meta=document.createElement("p"); meta.className="detail-meta"; meta.textContent="عدد مواضع الكلمات: "+item.occurrence_count.toLocaleString("ar");
+  const connectionHeading=document.createElement("h3");
+  connectionHeading.className="letter-connections-heading";
+  connectionHeading.textContent="خريطة اتصال حروف الجذر بالكلمات";
+  const connectionNote=document.createElement("p");
+  connectionNote.className="letter-connections-note";
+  connectionNote.textContent="كل حرف متصل بالصيغ التي يظهر فيها. قد تتصل الكلمة بأكثر من حرف؛ هذا اتصال كتابي للحرف وليس حكماً مسبقاً على المعنى.";
+  const connectionMap=document.createElement("div");
+  connectionMap.className="letter-connection-map";
+  const cleanArabic=value=>(value||"").normalize("NFC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"");
+  const rootLetters=[...cleanArabic(item.root)];
+  rootLetters.forEach((letter,index)=>{
+    const card=document.createElement("section");
+    card.className="letter-connection-card";
+    const node=document.createElement("div");
+    node.className="letter-connection-node";
+    node.textContent=letter;
+    const connector=document.createElement("div");
+    connector.className="letter-connection-stem";
+    const words=document.createElement("div");
+    words.className="letter-connection-words";
+    const matchingForms=(item.forms||[]).filter(form=>cleanArabic(form.form).includes(letter));
+    matchingForms.forEach(form=>{
+      const word=document.createElement("div");
+      word.className="letter-connected-word";
+      const label=document.createElement("strong");
+      label.textContent=form.form;
+      const occurrences=document.createElement("small");
+      occurrences.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
+      word.append(label,occurrences);
+      words.append(word);
+    });
+    if(!matchingForms.length){
+      const none=document.createElement("small");
+      none.className="letter-connection-empty";
+      none.textContent="لا توجد صيغة مطابقة في البيانات المحمّلة";
+      words.append(none);
+    }
+    const caption=document.createElement("div");
+    caption.className="letter-connection-caption";
+    caption.textContent="الحرف "+(index+1);
+    card.append(node,connector,words,caption);
+    connectionMap.append(card);
+  });
   const heading=document.createElement("h3"); heading.textContent="الكلمات والصيغ الواردة";
   const forms=document.createElement("div"); forms.className="form-list";
   for (const form of item.forms||[]) {
@@ -254,7 +297,7 @@ function showRoot(item) {
     }
     card.append(reference,text); versesList.append(card);
   }
-  detail.append(root,raw,meta,heading,forms,versesHeading,versesList);
+  detail.append(root,raw,meta,connectionHeading,connectionNote,connectionMap,heading,forms,versesHeading,versesList);
 }
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
   activeBook=button.dataset.book; selectedRoot=null;
