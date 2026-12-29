@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Al-Kitab Root Record",
+  "description": "Root-first records. Each language keeps its own root system; cross-language relationships are research links, never merged roots.",
+  "type": "object",
+  "required": ["book", "language", "script", "roots"],
+  "properties": {
+    "book": { "enum": ["quran", "torah", "gospel"] },
+    "language": { "enum": ["ar", "he", "el"] },
+    "script": { "type": "string" },
+    "source": { "type": ["string", "null"] },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["root", "forms"],
+        "properties": {
+          "root": { "type": "string" },
+          "root_system": { "enum": ["arabic", "hebrew", "greek"] },
+          "occurrence_count": { "type": ["integer", "null"], "minimum": 0 },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["form"],
+              "properties": {
+                "form": { "type": "string" },
+                "lemma": { "type": ["string", "null"] },
+                "morphology": { "type": ["string", "null"] },
+                "occurrences": { "type": "array", "items": { "type": "object" } }
+              }
+            }
+          },
+          "cross_language_links": {
+            "type": "array",
+            "description": "Separate, evidence-tracked research links to roots in other languages. Never assert equivalence automatically.",
+            "items": {
+              "type": "object",
+              "required": ["target_book", "target_root", "status"],
+              "properties": {
+                "target_book": { "enum": ["quran", "torah", "gospel"] },
+                "target_root": { "type": "string" },
+                "status": { "enum": ["verified", "proposed", "awaiting_evidence", "rejected"] },
+                "evidence": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
