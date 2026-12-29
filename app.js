@@ -21,6 +21,7 @@ const surahNames = [
 ];
 let activeBook = "quran";
 let selectedRoot = null;
+let quranVersesByKey = new Map();
 const list = document.querySelector("#root-list");
 const detail = document.querySelector("#root-detail");
 const search = document.querySelector("#root-search");
@@ -154,9 +155,26 @@ function showRoot(item) {
     const places=document.createElement("small"); places.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
     row.append(word,source,places); forms.append(row);
   }
-  const placesHeading=document.createElement("h3"); placesHeading.textContent="المواضع (سورة:آية:كلمة)";
-  const places=document.createElement("p"); places.className="detail-meta"; places.textContent=(item.occurrences||[]).join(" · ");
-  detail.append(root,raw,meta,heading,forms,placesHeading,places);
+  const versesHeading=document.createElement("h3"); versesHeading.className="occurrences-heading";
+  versesHeading.textContent="الآيات التي ورد فيها الجذر";
+  const versesList=document.createElement("div"); versesList.className="occurrence-verses";
+  const verseKeys=[...new Set((item.occurrences||[]).map(key=>key.split(":").slice(0,2).join(":")))];
+  for (const verseKey of verseKeys) {
+    const verse=quranVersesByKey.get(verseKey);
+    if (!verse) continue;
+    const card=document.createElement("article"); card.className="occurrence-verse";
+    const reference=document.createElement("div"); reference.className="occurrence-reference";
+    reference.textContent="سورة "+(surahNames[verse.surah-1]||verse.surah)+" · الآية "+verse.ayah;
+    const text=document.createElement("p"); text.className="occurrence-verse-text";
+    for (const word of verse.words) {
+      const part=document.createElement("span");
+      part.className=word.root===item.source_root?"occurrence-word occurrence-word-match":"occurrence-word";
+      part.textContent=word.form;
+      text.append(part,document.createTextNode(" "));
+    }
+    card.append(reference,text); versesList.append(card);
+  }
+  detail.append(root,raw,meta,heading,forms,versesHeading,versesList);
 }
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
   activeBook=button.dataset.book; selectedRoot=null;
@@ -170,7 +188,7 @@ async function loadRootData() {
     const response=await fetch("https://raw.githubusercontent.com/bnjasim/quranic-corpus/master/quranic-corpus-morphology-0.4.txt");
     if (!response.ok) throw new Error("Quranic Arabic Corpus source unavailable ("+response.status+")");
     const parsed=parseQac(await response.text());
-    books.quran.roots=parsed.roots; renderScript(parsed.verses);
+    books.quran.roots=parsed.roots; quranVersesByKey=new Map(parsed.verses.map(verse=>[verse.surah+":"+verse.ayah,verse])); renderScript(parsed.verses);
     console.info("Loaded Quranic Arabic Corpus v0.4:",parsed.roots.length,"roots and",parsed.verses.length,"verses");
     const requestedRoot=new URLSearchParams(location.hash.slice(1)).get("root");
     if (requestedRoot) openRoot(requestedRoot);
