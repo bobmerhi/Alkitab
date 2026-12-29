@@ -128,6 +128,8 @@ function openRoot(sourceRoot) {
   const item=books.quran.roots.find(x=>x.source_root===sourceRoot);
   if (!item) return;
   activeBook="quran"; selectedRoot=sourceRoot;
+  // Keep the root visible in the index even when it belongs to another letter.
+  selectedRootLetter=rootInitial(item.root);
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.book==="quran"));
   scriptSection.hidden=false; showRoot(item); render();
   history.replaceState(null,"","#root="+encodeURIComponent(sourceRoot));
@@ -184,8 +186,9 @@ function populateSurahNavigation(verses) {
 function render() {
   const book=books[activeBook], term=search.value.trim().toLocaleLowerCase();
   const roots=book.roots.filter(item=>
-    rootInitial(item.root)===selectedRootLetter &&
-    [item.root,item.source_root||"",...(item.forms||[]).flatMap(x=>[x.form,x.source_form||""])].join(" ").toLocaleLowerCase().includes(term)
+    item.source_root===selectedRoot ||
+    (rootInitial(item.root)===selectedRootLetter &&
+    [item.root,item.source_root||"",...(item.forms||[]).flatMap(x=>[x.form,x.source_form||""])].join(" ").toLocaleLowerCase().includes(term))
   );
   label.textContent=book.label; count.textContent=roots.length.toLocaleString("ar")+" جذر"; list.replaceChildren(); renderRootLetterIndex();
   if (!roots.length) {
