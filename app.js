@@ -21,6 +21,7 @@ const surahNames = [
 ];
 let activeBook = "quran";
 let selectedRoot = null;
+let rootConnectionContext = null;
 let quranVersesByKey = new Map();
 const list = document.querySelector("#root-list");
 const detail = document.querySelector("#root-detail");
@@ -124,7 +125,7 @@ function renderScript(verses) {
   scriptContainer.append(fragment);
   scriptStatus.textContent=verses.length.toLocaleString("ar")+" آية · اضغط على الكلمات المرتبطة بجذر";
 }
-function openRoot(sourceRoot) {
+function openRoot(sourceRoot, connectionContext=null) {
   // Resolve both the corpus transliteration and the displayed Arabic root.
   const arabicRoot=toArabic(sourceRoot||"");
   const item=books.quran.roots.find(x=>
@@ -136,6 +137,7 @@ function openRoot(sourceRoot) {
   }
   activeBook="quran";
   selectedRoot=item.source_root;
+  rootConnectionContext=connectionContext;
   // Synchronize the alphabet index before rendering the selected root.
   selectedRootLetter=rootInitial(item.root);
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.book==="quran"));
@@ -228,14 +230,14 @@ function showRoot(item) {
   const meta=document.createElement("p"); meta.className="detail-meta"; meta.textContent="عدد مواضع الكلمات: "+item.occurrence_count.toLocaleString("ar");
   const connectionHeading=document.createElement("h3");
   connectionHeading.className="letter-connections-heading";
-  connectionHeading.textContent="خريطة اتصال حروف الجذر بالكلمات";
+  connectionHeading.textContent="خريطة الحروف والجذور والكلمات";
   const connectionNote=document.createElement("p");
   connectionNote.className="letter-connections-note";
-  connectionNote.textContent="كل حرف متصل بالصيغ التي يظهر فيها. قد تتصل الكلمة بأكثر من حرف؛ هذا اتصال كتابي للحرف وليس حكماً مسبقاً على المعنى.";
+  connectionNote.textContent="كل حرف يعرض كلمات من جذور أخرى تشترك معه في الحرف نفسه. اضغط على أي كلمة لفتح جذرها ورؤية صلة الاشتراك.";
   const connectionMap=document.createElement("div");
   connectionMap.className="letter-connection-map";
   const cleanArabic=value=>(value||"").normalize("NFC").replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,"");
-  const rootLetters=[...cleanArabic(item.root)];
+  const rootLetters=[...new Set([...cleanArabic(item.root)])];
   rootLetters.forEach((letter,index)=>{
     const card=document.createElement("section");
     card.className="letter-connection-card";
@@ -246,29 +248,46 @@ function showRoot(item) {
     connector.className="letter-connection-stem";
     const words=document.createElement("div");
     words.className="letter-connection-words";
-    const matchingForms=(item.forms||[]).filter(form=>cleanArabic(form.form).includes(letter));
-    matchingForms.forEach(form=>{
-      const word=document.createElement("div");
-      word.className="letter-connected-word";
-      const label=document.createElement("strong");
-      label.textContent=form.form;
-      const occurrences=document.createElement("small");
-      occurrences.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
-      word.append(label,occurrences);
-      words.append(word);
+    // Find other lexical roots whose root spelling contains this exact letter.
+    const connectedRoots=(books.quran.roots||[])
+      .filter(candidate=>candidate.source_root!==item.source_root && [...cleanArabic(candidate.root)].includes(letter))
+      .sort((a,b)=>a.root.localeCompare(b.root,"ar"))
+      .slice(0,3);
+    connectedRoots.forEach(candidate=>{
+      const representativeForms=(candidate.forms||[]).slice(0,3);
+      representativeForms.forEach(form=>{
+        const word=document.createElement("button");
+        word.type="button";
+        word.className="letter-connected-word";
+        word.title="افتح الجذر "+candidate.root;
+        const label=document.createElement("strong");
+        label.textContent=form.form;
+        const rootLabel=document.createElement("small");
+        rootLabel.textContent="الجذر: "+candidate.root;
+        const places=document.createElement("small");
+        places.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
+        word.append(label,rootLabel,places);
+        word.addEventListener("click",()=>openRoot(candidate.source_root,{
+          fromRoot:item.source_root,fromRootArabic:item.root,letter
+        }));
+        words.append(word);
+      });
     });
-    if(!matchingForms.length){
+    if(!connectedRoots.length){
       const none=document.createElement("small");
       none.className="letter-connection-empty";
-      none.textContent="لا توجد صيغة مطابقة في البيانات المحمّلة";
+      none.textContent="لا توجد جذور أخرى تشترك بهذا الحرف في البيانات الحالية";
       words.append(none);
     }
     const caption=document.createElement("div");
     caption.className="letter-connection-caption";
-    caption.textContent="الحرف "+(index+1);
+    caption.textContent="الحرف "+(index+1)+" · جذور تشترك في "+letter;
     card.append(node,connector,words,caption);
     connectionMap.append(card);
   });
+  const connectionProof=document.createElement("p");
+  connectionProof.className="letter-connections-note";
+  connectionProof.textContent="المعيار هنا هو وجود الحرف نفسه في كتابة الجذر؛ لا يعني ذلك وحده وجود صلة اشتقاقية أو دلالية.";
   const heading=document.createElement("h3"); heading.textContent="الكلمات والصيغ الواردة";
   const forms=document.createElement("div"); forms.className="form-list";
   for (const form of item.forms||[]) {
@@ -297,10 +316,17 @@ function showRoot(item) {
     }
     card.append(reference,text); versesList.append(card);
   }
-  detail.append(root,raw,meta,connectionHeading,connectionNote,connectionMap,heading,forms,versesHeading,versesList);
+  const connectionBanner=document.createElement("p");
+  connectionBanner.className="root-connection-banner";
+  if(rootConnectionContext){
+    connectionBanner.textContent="هذا الجذر ("+item.root+") تم الوصول إليه عبر الحرف "+rootConnectionContext.letter+" المشترك مع الجذر "+rootConnectionContext.fromRootArabic+" ("+rootConnectionContext.fromRoot+").";
+  } else {
+    connectionBanner.textContent="اختر كلمة من خريطة الحروف لعرض جذرها وبيان الحرف المشترك الذي أوصلك إليها.";
+  }
+  detail.append(root,raw,meta,connectionBanner,connectionHeading,connectionNote,connectionMap,connectionProof,heading,forms,versesHeading,versesList);
 }
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
-  activeBook=button.dataset.book; selectedRoot=null;
+  activeBook=button.dataset.book; selectedRoot=null; rootConnectionContext=null;
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab===button));
   scriptSection.hidden=activeBook!=="quran"; search.value="";
   history.replaceState(null,"",location.pathname); render();
