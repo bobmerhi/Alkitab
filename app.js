@@ -24,7 +24,7 @@ function toArabic(value) {
     .join("")
     .replace(/ءِ/gu, "ئِ")
     // These are corpus annotation/segmentation marks, not visible Arabic letters.
-    .replace(/[!"#%+,\\-.:;@\\[\\]_]/gu, "");
+    .replace(/[!"#%+,\-.:;@\[\]_]/gu, "");
 }
 
 function parseQac(text) {
