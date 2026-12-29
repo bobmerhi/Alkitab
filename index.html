@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a24">
+  <meta name="description" content="الكتاب — مستكشف جذور النصوص بلغاتها الأصلية">
+  <title>الكتاب | مستكشف الجذور</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="الكتاب">
+      <span class="brand-mark">ك</span>
+      <span><strong>الكتاب</strong><small>AL-KITAB · ROOTS EXPLORER</small></span>
+    </a>
+    <span class="version">الإصدار الأول · الجذور</span>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">دراسة النصوص من أصولها</p>
+      <h1>الجذر أولاً.<br><em>ثم المقارنة.</em></h1>
+      <p class="lead">نبدأ من جذور الكلمات في لغتها الأصلية، ونحفظ كل لغة ونظام جذورها مستقلاً. لا نستبدل النص الأصلي بترجمة.</p>
+    </section>
+
+    <section class="workspace" aria-label="مستكشف الجذور">
+      <div class="section-heading">
+        <div><p class="eyebrow">مكتبة الجذور</p><h2>اختر النص</h2></div>
+        <span class="status"><i></i> بنية أولية</span>
+      </div>
+      <nav class="language-tabs" aria-label="الكتب">
+        <button class="tab active" data-book="quran" type="button"><span>القرآن</span><small>العربية · AR</small></button>
+        <button class="tab" data-book="torah" type="button"><span>التوراة</span><small>العبرية · HE</small></button>
+        <button class="tab" data-book="gospel" type="button"><span>الإنجيل</span><small>اليونانية · EL</small></button>
+      </nav>
+
+      <div class="search-row">
+        <label class="searchbox">
+          <span aria-hidden="true">⌕</span>
+          <input id="root-search" type="search" placeholder="ابحث عن جذر أو كلمة..." autocomplete="off">
+        </label>
+        <span id="result-count" class="result-count">0 جذر</span>
+      </div>
+      <div class="content-grid">
+        <aside class="root-panel">
+          <div class="panel-title"><strong>الجذور</strong><span id="book-label">القرآن · العربية</span></div>
+          <div id="root-list" class="root-list" aria-live="polite"></div>
+        </aside>
+        <section class="detail-panel" aria-live="polite">
+          <div id="root-detail" class="empty-detail">
+            <div class="empty-symbol">جذر</div>
+            <h3>اختر جذراً لعرض تفاصيله</h3>
+            <p>ستظهر هنا صيغ الكلمات المشتقة ومواضع ورودها عند إضافة بيانات corpus الموثقة.</p>
+          </div>
+        </section>
+      </div>
+      <p class="integrity-note"><span>قاعدة منهجية</span> الجذور العبرية واليونانية والعربية أنظمة مستقلة. التشابه في المعنى لا يجعل الجذور متطابقة.</p>
+    </section>
+    <footer><span>الكتاب · AL-KITAB</span><span>النص الأصلي محفوظ · المقارنة لا تسبق الدليل</span></footer>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>
