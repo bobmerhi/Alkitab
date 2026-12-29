@@ -30,6 +30,12 @@ const label = document.querySelector("#book-label");
 const scriptSection = document.querySelector("#script-section");
 const scriptContainer = document.querySelector("#quran-script");
 const scriptStatus = document.querySelector("#script-status");
+const rootLetterIndex = document.querySelector("#root-letter-index");
+const surahSelect = document.querySelector("#surah-select");
+const ayahSelect = document.querySelector("#ayah-select");
+const arabicRootLetters = ["ء","ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
+let selectedRootLetter = "ء";
+
 const bw = {"'":"ء","|":"آ",">":"أ","&":"ؤ","<":"إ","}":"ئ","A":"ا","b":"ب","p":"ة","t":"ت","v":"ث","j":"ج","H":"ح","x":"خ","d":"د","*":"ذ","r":"ر","z":"ز","s":"س","$":"ش","S":"ص","D":"ض","T":"ط","Z":"ظ","E":"ع","g":"غ","f":"ف","q":"ق","k":"ك","l":"ل","m":"م","n":"ن","h":"ه","w":"و","Y":"ى","y":"ي","a":"َ","u":"ُ","i":"ِ","~":"ّ","o":"ْ","F":"ً","N":"ٌ","K":"ٍ"};
 bw[String.fromCharCode(96)] = "ٰ";
 // Extended Quranic-Corpus transcription marks.
@@ -92,7 +98,7 @@ function renderScript(verses) {
       const heading=document.createElement("h3");
       heading.className="surah-heading"; heading.textContent="سورة "+(surahNames[currentSurah-1]||""); fragment.append(heading);
     }
-    const line=document.createElement("p"); line.className="verse-line";
+    const line=document.createElement("p"); line.className="verse-line"; line.id="verse-"+verse.surah+"-"+verse.ayah; line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah);
     for (const word of verse.words) {
       if (word.root) {
         const link=document.createElement("a");
@@ -117,13 +123,64 @@ function openRoot(sourceRoot) {
   history.replaceState(null,"","#root="+encodeURIComponent(sourceRoot));
   detail.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
+function rootInitial(root) {
+  const first=[...(root||"")][0]||"";
+  return "أإآٱ".includes(first) ? "ا" : first;
+}
+function renderRootLetterIndex() {
+  rootLetterIndex.replaceChildren();
+  for (const letter of arabicRootLetters) {
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="root-letter"+(selectedRootLetter===letter?" active":"");
+    button.textContent=letter;
+    button.setAttribute("aria-pressed",String(selectedRootLetter===letter));
+    button.addEventListener("click",()=>{
+      selectedRootLetter=letter;
+      render();
+    });
+    rootLetterIndex.append(button);
+  }
+}
+function populateSurahNavigation(verses) {
+  const counts=new Map();
+  for (const verse of verses) counts.set(verse.surah,Math.max(counts.get(verse.surah)||0,verse.ayah));
+  surahSelect.replaceChildren(new Option("اختر السورة",""));
+  for (let number=1;number<=114;number++) {
+    const option=new Option("سورة "+surahNames[number-1],String(number));
+    if (!counts.has(number)) option.disabled=true;
+    surahSelect.append(option);
+  }
+  ayahSelect.replaceChildren(new Option("اختر الآية",""));
+  ayahSelect.disabled=true;
+  surahSelect.onchange=()=>{
+    const surah=Number(surahSelect.value);
+    ayahSelect.replaceChildren(new Option("اختر الآية",""));
+    const maxAyah=counts.get(surah)||0;
+    for(let ayah=1;ayah<=maxAyah;ayah++) ayahSelect.append(new Option("الآية "+ayah,String(ayah)));
+    ayahSelect.disabled=!surah||!maxAyah;
+  };
+  ayahSelect.onchange=()=>{
+    const surah=Number(surahSelect.value), ayah=Number(ayahSelect.value);
+    if(!surah||!ayah) return;
+    const target=document.getElementById("verse-"+surah+"-"+ayah);
+    if(!target) return;
+    target.scrollIntoView({behavior:"smooth",block:"center"});
+    target.classList.remove("verse-navigation-target");
+    void target.offsetWidth;
+    target.classList.add("verse-navigation-target");
+  };
+}
 function render() {
   const book=books[activeBook], term=search.value.trim().toLocaleLowerCase();
-  const roots=book.roots.filter(item=>[item.root,item.source_root||"",...(item.forms||[]).flatMap(x=>[x.form,x.source_form||""])].join(" ").toLocaleLowerCase().includes(term));
-  label.textContent=book.label; count.textContent=roots.length.toLocaleString("ar")+" جذر"; list.replaceChildren();
+  const roots=book.roots.filter(item=>
+    rootInitial(item.root)===selectedRootLetter &&
+    [item.root,item.source_root||"",...(item.forms||[]).flatMap(x=>[x.form,x.source_form||""])].join(" ").toLocaleLowerCase().includes(term)
+  );
+  label.textContent=book.label; count.textContent=roots.length.toLocaleString("ar")+" جذر"; list.replaceChildren(); renderRootLetterIndex();
   if (!roots.length) {
     const empty=document.createElement("p"); empty.className="empty-list";
-    empty.textContent=activeBook==="quran"?"لم تُحمّل بيانات الجذور بعد.":"هذا القسم جاهز لبنية الجذور الأصلية. لم تُضف بيانات بعد.";
+    empty.textContent=activeBook==="quran"?(book.roots.length?"لا توجد جذور تبدأ بهذا الحرف.":"لم تُحمّل بيانات الجذور بعد."):"هذا القسم جاهز لبنية الجذور الأصلية. لم تُضف بيانات بعد.";
     list.append(empty);
   }
   roots.forEach(item=>{
@@ -188,7 +245,7 @@ async function loadRootData() {
     const response=await fetch("https://raw.githubusercontent.com/bnjasim/quranic-corpus/master/quranic-corpus-morphology-0.4.txt");
     if (!response.ok) throw new Error("Quranic Arabic Corpus source unavailable ("+response.status+")");
     const parsed=parseQac(await response.text());
-    books.quran.roots=parsed.roots; quranVersesByKey=new Map(parsed.verses.map(verse=>[verse.surah+":"+verse.ayah,verse])); renderScript(parsed.verses);
+    books.quran.roots=parsed.roots; quranVersesByKey=new Map(parsed.verses.map(verse=>[verse.surah+":"+verse.ayah,verse])); renderScript(parsed.verses); populateSurahNavigation(parsed.verses);
     console.info("Loaded Quranic Arabic Corpus v0.4:",parsed.roots.length,"roots and",parsed.verses.length,"verses");
     const requestedRoot=new URLSearchParams(location.hash.slice(1)).get("root");
     if (requestedRoot) openRoot(requestedRoot);
