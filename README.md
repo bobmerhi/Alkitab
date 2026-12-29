@@ -36,4 +36,4 @@ The Quranic Arabic equivalent is a research result to be tested against Quranic 
 
 ## License and corpus provenance
 
-No scripture corpus is bundled yet. Before importing any corpus, record its exact source, version, license, attribution requirements, and any transformation applied to the data.
+Quran roots are now loaded from Quranic Arabic Corpus morphology v0.4 (2011). The browser groups only the source's explicit ROOT annotations, preserves case-sensitive Buckwalter root IDs, displays the source form beside its Arabic-script transliteration, and lists distinct word locations. The current source contains 1,642 distinct annotated roots and 49,967 distinct root-bearing word locations; this is not the total Quran word count. No dictionary glosses or semantic definitions are imported. Full provenance and licensing boundaries are documented in [DATA_SOURCES.md](DATA_SOURCES.md). Torah and Gospel datasets remain empty until independently sourced and reviewed.
