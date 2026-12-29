@@ -64,20 +64,30 @@ function parseQac(text) {
     const rootMatch=features.match(/(?:^|\|)ROOT:([^|]+)/), rawRoot=rootMatch?.[1]||null;
     if (!words.has(wordKey)) words.set(wordKey,{surah,ayah,wordNo,segments:[],root:null});
     const word=words.get(wordKey);
-    word.segments.push({segmentNo,form:toArabic(form)});
+    word.segments.push({segmentNo,form:toArabic(form),sourceForm:form});
     if (rawRoot && !word.root) word.root=rawRoot;
     if (!verses.has(verseKey)) verses.set(verseKey,{surah,ayah,words:[]});
-    if (!rawRoot) continue;
-    if (!roots.has(rawRoot)) roots.set(rawRoot,{root:toArabic(rawRoot),source_root:rawRoot,root_system:"arabic",forms:new Map(),occurrenceSet:new Set()});
-    const item=roots.get(rawRoot);
-    item.occurrenceSet.add(wordKey);
-    if (!item.forms.has(form)) item.forms.set(form,{form:toArabic(form),source_form:form,locations:new Set()});
-    item.forms.get(form).locations.add(wordKey);
   }
-  for (const word of words.values()) {
+  for (const [wordKey,word] of words) {
     word.segments.sort((a,b)=>a.segmentNo-b.segmentNo);
     word.form=word.segments.map(s=>s.form).join("");
+    word.source_form=word.segments.map(s=>s.sourceForm).join("");
     verses.get(word.surah+":"+word.ayah).words.push(word);
+
+    // A root belongs to the lexical segment, but its displayed form must be
+    // the complete orthographic word, including attached conjunctions,
+    // prepositions and the definite article.
+    if (!word.root) continue;
+    if (!roots.has(word.root)) roots.set(word.root,{
+      root:toArabic(word.root),source_root:word.root,root_system:"arabic",
+      forms:new Map(),occurrenceSet:new Set()
+    });
+    const item=roots.get(word.root);
+    item.occurrenceSet.add(wordKey);
+    if (!item.forms.has(word.form)) item.forms.set(word.form,{
+      form:word.form,source_form:word.source_form,locations:new Set()
+    });
+    item.forms.get(word.form).locations.add(wordKey);
   }
   const rootItems=[...roots.values()].map(item=>({
     root:item.root,source_root:item.source_root,root_system:item.root_system,occurrence_count:item.occurrenceSet.size,
