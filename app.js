@@ -3,6 +3,22 @@ const books = {
   torah: { label: "التوراة · العبرية", language: "he", direction: "rtl", roots: [] },
   gospel: { label: "الإنجيل · اليونانية", language: "el", direction: "ltr", roots: [] }
 };
+
+// Canonical Arabic names of the 114 surahs, indexed by Quranic surah number.
+const surahNames = [
+  "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+  "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+  "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+  "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+  "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+  "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+  "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+  "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+  "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+  "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+  "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+  "المسد","الإخلاص","الفلق","الناس"
+];
 let activeBook = "quran";
 let selectedRoot = null;
 const list = document.querySelector("#root-list");
@@ -73,7 +89,7 @@ function renderScript(verses) {
     if (verse.surah!==currentSurah) {
       currentSurah=verse.surah;
       const heading=document.createElement("h3");
-      heading.className="surah-heading"; heading.textContent="سورة "+currentSurah; fragment.append(heading);
+      heading.className="surah-heading"; heading.textContent="سورة "+(surahNames[currentSurah-1]||""); fragment.append(heading);
     }
     const line=document.createElement("p"); line.className="verse-line";
     for (const word of verse.words) {
