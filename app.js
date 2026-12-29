@@ -10,132 +10,151 @@ const detail = document.querySelector("#root-detail");
 const search = document.querySelector("#root-search");
 const count = document.querySelector("#result-count");
 const label = document.querySelector("#book-label");
-
-// Buckwalter is retained as the source form; this map is display-only transliteration.
-const bw = {
-  "'":"ء", "|":"آ", ">":"أ", "&":"ؤ", "<":"إ", "}":"ئ", "A":"ا", "b":"ب", "p":"ة",
-  "t":"ت", "v":"ث", "j":"ج", "H":"ح", "x":"خ", "d":"د", "*":"ذ", "r":"ر", "z":"ز",
-  "s":"س", "$":"ش", "S":"ص", "D":"ض", "T":"ط", "Z":"ظ", "E":"ع", "g":"غ", "f":"ف",
-  "q":"ق", "k":"ك", "l":"ل", "m":"م", "n":"ن", "h":"ه", "w":"و", "Y":"ى", "y":"ي",
-  "a":"َ", "u":"ُ", "i":"ِ", "~":"ّ", "o":"ْ", "F":"ً", "N":"ٌ", "K":"ٍ"
-};
+const scriptSection = document.querySelector("#script-section");
+const scriptContainer = document.querySelector("#quran-script");
+const scriptStatus = document.querySelector("#script-status");
+const bw = {"'":"ء","|":"آ",">":"أ","&":"ؤ","<":"إ","}":"ئ","A":"ا","b":"ب","p":"ة","t":"ت","v":"ث","j":"ج","H":"ح","x":"خ","d":"د","*":"ذ","r":"ر","z":"ز","s":"س","$":"ش","S":"ص","D":"ض","T":"ط","Z":"ظ","E":"ع","g":"غ","f":"ف","q":"ق","k":"ك","l":"ل","m":"م","n":"ن","h":"ه","w":"و","Y":"ى","y":"ي","a":"َ","u":"ُ","i":"ِ","~":"ّ","o":"ْ","F":"ً","N":"ٌ","K":"ٍ"};
 bw[String.fromCharCode(96)] = "ٰ";
-function toArabic(value) {
-  return [...(value || "")].map(char => bw[char] ?? char).join("");
-}
+function toArabic(value) { return [...(value || "")].map(char => bw[char] ?? char).join(""); }
+
 function parseQac(text) {
-  const roots = new Map();
+  const roots = new Map(), verses = new Map(), words = new Map();
   for (const line of text.split(/\r?\n/)) {
     if (!line || line.startsWith("#") || line.startsWith("LOCATION")) continue;
     const cols = line.split("\t");
     if (cols.length < 4) continue;
     const [location, form, tag, features] = cols;
-    const rootMatch = features.match(/(?:^|\|)ROOT:([^|]+)/);
-    if (!rootMatch) continue;
-    const rawRoot = rootMatch[1];
     const loc = location.match(/^\((\d+):(\d+):(\d+):(\d+)\)$/);
     if (!loc) continue;
-    const key = rawRoot; // Preserve exact, case-sensitive corpus root identity.
-    if (!roots.has(key)) roots.set(key, { root: toArabic(rawRoot), source_root: rawRoot, root_system: "arabic", forms: new Map(), occurrenceSet: new Set() });
-    const item = roots.get(key);
-    const wordLocation = loc[1] + ":" + loc[2] + ":" + loc[3];
-    item.occurrenceSet.add(wordLocation);
-    if (!item.forms.has(form)) item.forms.set(form, { form: toArabic(form), source_form: form, locations: new Set() });
-    item.forms.get(form).locations.add(wordLocation);
+    const surah=+loc[1], ayah=+loc[2], wordNo=+loc[3], segmentNo=+loc[4];
+    const wordKey=surah+":"+ayah+":"+wordNo, verseKey=surah+":"+ayah;
+    const rootMatch=features.match(/(?:^|\|)ROOT:([^|]+)/), rawRoot=rootMatch?.[1]||null;
+    if (!words.has(wordKey)) words.set(wordKey,{surah,ayah,wordNo,segments:[],root:null});
+    const word=words.get(wordKey);
+    word.segments.push({segmentNo,form:toArabic(form)});
+    if (rawRoot && !word.root) word.root=rawRoot;
+    if (!verses.has(verseKey)) verses.set(verseKey,{surah,ayah,words:[]});
+    if (!rawRoot) continue;
+    if (!roots.has(rawRoot)) roots.set(rawRoot,{root:toArabic(rawRoot),source_root:rawRoot,root_system:"arabic",forms:new Map(),occurrenceSet:new Set()});
+    const item=roots.get(rawRoot);
+    item.occurrenceSet.add(wordKey);
+    if (!item.forms.has(form)) item.forms.set(form,{form:toArabic(form),source_form:form,locations:new Set()});
+    item.forms.get(form).locations.add(wordKey);
   }
-  return [...roots.values()].map(item => ({
-    root: item.root,
-    source_root: item.source_root,
-    root_system: item.root_system,
-    occurrence_count: item.occurrenceSet.size,
-    forms: [...item.forms.values()].map(form => ({
-      form: form.form,
-      source_form: form.source_form,
-      occurrences: [...form.locations].sort()
-    })).sort((a,b) => a.form.localeCompare(b.form, "ar")),
-    occurrences: [...item.occurrenceSet].sort((a,b) => {
-      const aa=a.split(":").map(Number), bb=b.split(":").map(Number);
-      return aa[0]-bb[0] || aa[1]-bb[1] || aa[2]-bb[2];
-    })
-  })).sort((a,b) => a.root.localeCompare(b.root, "ar") || a.source_root.localeCompare(b.source_root));
+  for (const word of words.values()) {
+    word.segments.sort((a,b)=>a.segmentNo-b.segmentNo);
+    word.form=word.segments.map(s=>s.form).join("");
+    verses.get(word.surah+":"+word.ayah).words.push(word);
+  }
+  const rootItems=[...roots.values()].map(item=>({
+    root:item.root,source_root:item.source_root,root_system:item.root_system,occurrence_count:item.occurrenceSet.size,
+    forms:[...item.forms.values()].map(f=>({form:f.form,source_form:f.source_form,occurrences:[...f.locations].sort()})).sort((a,b)=>a.form.localeCompare(b.form,"ar")),
+    occurrences:[...item.occurrenceSet].sort((a,b)=>{const aa=a.split(":").map(Number),bb=b.split(":").map(Number);return aa[0]-bb[0]||aa[1]-bb[1]||aa[2]-bb[2];})
+  })).sort((a,b)=>a.root.localeCompare(b.root,"ar")||a.source_root.localeCompare(b.source_root));
+  const verseItems=[...verses.values()].sort((a,b)=>a.surah-b.surah||a.ayah-b.ayah);
+  for (const verse of verseItems) verse.words.sort((a,b)=>a.wordNo-b.wordNo);
+  return {roots:rootItems,verses:verseItems};
+}
+function renderScript(verses) {
+  scriptContainer.replaceChildren();
+  const fragment=document.createDocumentFragment();
+  let currentSurah=0;
+  for (const verse of verses) {
+    if (verse.surah!==currentSurah) {
+      currentSurah=verse.surah;
+      const heading=document.createElement("h3");
+      heading.className="surah-heading"; heading.textContent="سورة "+currentSurah; fragment.append(heading);
+    }
+    const line=document.createElement("p"); line.className="verse-line";
+    for (const word of verse.words) {
+      if (word.root) {
+        const link=document.createElement("a");
+        link.className="script-word"; link.href="#root="+encodeURIComponent(word.root);
+        link.dataset.root=word.root; link.textContent=word.form; link.title="افتح الجذر "+toArabic(word.root);
+        link.addEventListener("click",event=>{event.preventDefault();openRoot(word.root);});
+        line.append(link,document.createTextNode(" "));
+      } else line.append(document.createTextNode(word.form+" "));
+    }
+    const marker=document.createElement("span"); marker.className="verse-marker"; marker.textContent="۞ "+verse.ayah;
+    line.append(marker); fragment.append(line);
+  }
+  scriptContainer.append(fragment);
+  scriptStatus.textContent=verses.length.toLocaleString("ar")+" آية · اضغط على الكلمات المرتبطة بجذر";
+}
+function openRoot(sourceRoot) {
+  const item=books.quran.roots.find(x=>x.source_root===sourceRoot);
+  if (!item) return;
+  activeBook="quran"; selectedRoot=sourceRoot;
+  document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.book==="quran"));
+  scriptSection.hidden=false; showRoot(item); render();
+  history.replaceState(null,"","#root="+encodeURIComponent(sourceRoot));
+  detail.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function render() {
-  const book = books[activeBook];
-  const term = search.value.trim().toLocaleLowerCase();
-  const roots = book.roots.filter(item => [item.root, item.source_root || "", ...(item.forms || []).flatMap(x => [x.form, x.source_form || ""])].join(" ").toLocaleLowerCase().includes(term));
-  label.textContent = book.label;
-  count.textContent = roots.length + " جذر";
-  list.replaceChildren();
+  const book=books[activeBook], term=search.value.trim().toLocaleLowerCase();
+  const roots=book.roots.filter(item=>[item.root,item.source_root||"",...(item.forms||[]).flatMap(x=>[x.form,x.source_form||""])].join(" ").toLocaleLowerCase().includes(term));
+  label.textContent=book.label; count.textContent=roots.length.toLocaleString("ar")+" جذر"; list.replaceChildren();
   if (!roots.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-list";
-    empty.textContent = activeBook === "quran"
-      ? "لم تُحمّل بيانات الجذور بعد. سنضيف corpus موثقاً مع حفظ مصدر كل تحليل."
-      : "هذا القسم جاهز لبنية الجذور الأصلية. لم تُضف بيانات بعد.";
+    const empty=document.createElement("p"); empty.className="empty-list";
+    empty.textContent=activeBook==="quran"?"لم تُحمّل بيانات الجذور بعد.":"هذا القسم جاهز لبنية الجذور الأصلية. لم تُضف بيانات بعد.";
     list.append(empty);
   }
-  roots.forEach(item => {
-    const button = document.createElement("button");
-    button.className = "root-item" + (selectedRoot === item.source_root ? " selected" : "");
-    button.type = "button";
-    const name = document.createElement("span");
-    name.textContent = item.root;
-    const meta = document.createElement("small");
-    meta.textContent = (item.occurrence_count ?? "—") + " ورود";
-    button.append(name, meta);
-    button.addEventListener("click", () => { selectedRoot = item.source_root; showRoot(item); render(); });
-    list.append(button);
+  roots.forEach(item=>{
+    const button=document.createElement("button"); button.className="root-item"+(selectedRoot===item.source_root?" selected":""); button.type="button";
+    const name=document.createElement("span"); name.textContent=item.root;
+    const meta=document.createElement("small"); meta.textContent=(item.occurrence_count??"—").toLocaleString("ar")+" ورود";
+    button.append(name,meta); button.addEventListener("click",()=>openRoot(item.source_root)); list.append(button);
   });
-  if (!selectedRoot || !roots.some(item => item.source_root === selectedRoot)) showEmpty();
+  if (!selectedRoot || !roots.some(item=>item.source_root===selectedRoot)) showEmpty();
 }
 function showEmpty() {
-  detail.className = "empty-detail";
-  detail.replaceChildren();
-  const symbol = document.createElement("div"); symbol.className = "empty-symbol"; symbol.textContent = "جذر";
-  const heading = document.createElement("h3"); heading.textContent = "اختر جذراً لعرض تفاصيله";
-  const para = document.createElement("p"); para.textContent = "ستظهر هنا صيغ الكلمات المشتقة ومواضع ورودها عند إضافة بيانات corpus الموثقة.";
-  detail.append(symbol, heading, para);
+  detail.className="empty-detail"; detail.replaceChildren();
+  const symbol=document.createElement("div"); symbol.className="empty-symbol"; symbol.textContent="جذر";
+  const heading=document.createElement("h3"); heading.textContent="اختر جذراً لعرض تفاصيله";
+  const para=document.createElement("p"); para.textContent="اضغط على كلمة في النص أو اختر جذراً لعرض صِيَغه ومواضع وروده.";
+  detail.append(symbol,heading,para);
 }
 function showRoot(item) {
-  detail.className = "";
-  detail.replaceChildren();
-  const root = document.createElement("div"); root.className = "detail-root"; root.textContent = item.root;
-  const raw = document.createElement("p"); raw.className = "detail-meta"; raw.textContent = "رمز الجذر في المصدر: " + item.source_root;
-  const meta = document.createElement("p"); meta.className = "detail-meta"; meta.textContent = "عدد مواضع الكلمات: " + item.occurrence_count;
-  const heading = document.createElement("h3"); heading.textContent = "الكلمات والصيغ الواردة";
-  const forms = document.createElement("div"); forms.className = "form-list";
-  for (const form of item.forms || []) {
-    const row = document.createElement("div"); row.className = "form-row";
-    const word = document.createElement("strong"); word.textContent = form.form;
-    const source = document.createElement("small"); source.textContent = form.source_form;
-    const places = document.createElement("small"); places.textContent = (form.occurrences || []).length + " موضع";
-    row.append(word, source, places); forms.append(row);
+  detail.className=""; detail.replaceChildren();
+  const root=document.createElement("div"); root.className="detail-root"; root.textContent=item.root;
+  const raw=document.createElement("p"); raw.className="detail-meta"; raw.textContent="رمز الجذر في المصدر: "+item.source_root;
+  const meta=document.createElement("p"); meta.className="detail-meta"; meta.textContent="عدد مواضع الكلمات: "+item.occurrence_count.toLocaleString("ar");
+  const heading=document.createElement("h3"); heading.textContent="الكلمات والصيغ الواردة";
+  const forms=document.createElement("div"); forms.className="form-list";
+  for (const form of item.forms||[]) {
+    const row=document.createElement("div"); row.className="form-row";
+    const word=document.createElement("strong"); word.textContent=form.form;
+    const source=document.createElement("small"); source.textContent=form.source_form;
+    const places=document.createElement("small"); places.textContent=(form.occurrences||[]).length.toLocaleString("ar")+" موضع";
+    row.append(word,source,places); forms.append(row);
   }
-  const placesHeading = document.createElement("h3"); placesHeading.textContent = "المواضع (سورة:آية:كلمة)";
-  const places = document.createElement("p"); places.className = "detail-meta"; places.textContent = (item.occurrences || []).join(" · ");
-  detail.append(root, raw, meta, heading, forms, placesHeading, places);
+  const placesHeading=document.createElement("h3"); placesHeading.textContent="المواضع (سورة:آية:كلمة)";
+  const places=document.createElement("p"); places.className="detail-meta"; places.textContent=(item.occurrences||[]).join(" · ");
+  detail.append(root,raw,meta,heading,forms,placesHeading,places);
 }
-document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => {
-  activeBook = button.dataset.book; selectedRoot = null;
-  document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab === button));
-  search.value = ""; render();
+document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
+  activeBook=button.dataset.book; selectedRoot=null;
+  document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab===button));
+  scriptSection.hidden=activeBook!=="quran"; search.value="";
+  history.replaceState(null,"",location.pathname); render();
 }));
-search.addEventListener("input", render);
+search.addEventListener("input",render);
 async function loadRootData() {
   try {
-    const response = await fetch("https://raw.githubusercontent.com/bnjasim/quranic-corpus/master/quranic-corpus-morphology-0.4.txt");
-    if (!response.ok) throw new Error("Quranic Arabic Corpus source unavailable (" + response.status + ")");
-    const corpus = await response.text();
-    books.quran.roots = parseQac(corpus);
-    console.info("Loaded Quranic Arabic Corpus v0.4:", books.quran.roots.length, "distinct source roots");
-  } catch (error) {
-    console.error("Al-Kitab corpus load failed:", error);
-    const message = document.createElement("p");
-    message.className = "empty-list";
-    message.textContent = "تعذّر تحميل مصدر الجذور حالياً. أعد المحاولة لاحقاً.";
-    list.replaceChildren(message);
+    const response=await fetch("https://raw.githubusercontent.com/bnjasim/quranic-corpus/master/quranic-corpus-morphology-0.4.txt");
+    if (!response.ok) throw new Error("Quranic Arabic Corpus source unavailable ("+response.status+")");
+    const parsed=parseQac(await response.text());
+    books.quran.roots=parsed.roots; renderScript(parsed.verses);
+    console.info("Loaded Quranic Arabic Corpus v0.4:",parsed.roots.length,"roots and",parsed.verses.length,"verses");
+    const requestedRoot=new URLSearchParams(location.hash.slice(1)).get("root");
+    if (requestedRoot) openRoot(requestedRoot);
+  } catch(error) {
+    console.error("Al-Kitab corpus load failed:",error);
+    scriptStatus.textContent="تعذّر تحميل النص من المصدر حالياً";
+    scriptContainer.textContent="تعذّر تحميل النص القرآني حالياً. أعد المحاولة لاحقاً.";
+    const message=document.createElement("p"); message.className="empty-list";
+    message.textContent="تعذّر تحميل مصدر الجذور حالياً. أعد المحاولة لاحقاً."; list.replaceChildren(message);
   }
   render();
 }
-render();
-loadRootData();
+render(); loadRootData();
