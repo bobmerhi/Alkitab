@@ -36,6 +36,10 @@
 
 <section id="script-section" class="script-section" aria-label="النص القرآني">
         <div class="script-heading"><div><p class="eyebrow">النص الأصلي</p><h2>القرآن الكريم</h2></div><span id="script-status" class="script-status">جارٍ تحميل النص...</span></div>
+        <div class="quran-navigation" aria-label="التنقل في القرآن">
+          <label class="nav-select"><span>السورة</span><select id="surah-select"><option value="">اختر السورة</option></select></label>
+          <label class="nav-select"><span>الآية</span><select id="ayah-select" disabled><option value="">اختر الآية</option></select></label>
+        </div>
         <p class="script-instruction">اضغط على أي كلمة مرتبطة بجذر لفتح صفحة جذرها. الكلمات التي لا تحمل تحليلاً جذرياً في المصدر ستبقى نصاً عادياً.</p>
         <div id="quran-script" class="quran-script" lang="ar" dir="rtl" aria-live="polite"></div>
       </section>
@@ -49,6 +53,7 @@
       <div class="content-grid">
         <aside class="root-panel">
           <div class="panel-title"><strong>الجذور</strong><span id="book-label">القرآن · العربية</span></div>
+          <nav id="root-letter-index" class="root-letter-index" aria-label="فهرس الحروف"></nav>
           <div id="root-list" class="root-list" aria-live="polite"></div>
         </aside>
         <section class="detail-panel" aria-live="polite">
