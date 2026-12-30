@@ -239,7 +239,39 @@ function saveLetterResearch(data){
   try{localStorage.setItem(LETTER_RESEARCH_KEY,JSON.stringify(data));}
   catch(error){alert("تعذّر حفظ البحث في هذا المتصفح.");}
 }
-function showRoot(item) {
+
+const RESEARCH_KEY="alkitab-research-v1", DAILY_KEY="alkitab-daily-log-v1";
+const RESEARCH_STATES=[["not-started","لم يبدأ"],["in-progress","قيد البحث"],["blocked","متوقف / محجوب"],["waiting","بانتظار كلمة أخرى"],["ready","جاهز للاستئناف"],["completed","مكتمل"]];
+const readStore=k=>{try{return JSON.parse(localStorage.getItem(k)||"{}");}catch(e){return {};}};
+function researchPanel(item){
+ const all=readStore(RESEARCH_KEY),r=all[item.source_root]||{status:"not-started",history:[]};
+ const box=document.createElement("section");box.className="research-workspace";
+ const h=document.createElement("h3");h.textContent="مساحة البحث · "+item.root;
+ const p=document.createElement("p");p.className="research-help";p.textContent="وثّق السؤال، الدليل، الفرضية، نقطة التوقف، العائق، والكلمات المطلوبة. كل حفظ يضيف جلسة جديدة ولا يمحو السجل السابق.";
+ const status=document.createElement("select");status.className="research-form-control";
+ RESEARCH_STATES.forEach(([v,l])=>status.append(new Option(l,v)));status.value=r.status||"not-started";
+ const statusLabel=document.createElement("label");statusLabel.className="research-form-field";statusLabel.textContent="حالة البحث";statusLabel.append(status);
+ const fields=[["question","سؤال البحث"],["evidence","النصوص والأدلة والملاحظات"],["findings","ما اكتشفناه"],["hypotheses","فرضيات قيد البحث"],["stoppingPoint","أين توقفنا؟"],["obstacle","ما العائق؟"],["requiredWords","الكلمات اللازمة لفك العائق"],["dependencies","الأبحاث التي يعتمد عليها"],["nextAction","الخطوة التالية"]];
+ const grid=document.createElement("div");grid.className="research-form-grid";const inputs={};
+ fields.forEach(([key,label])=>{const wrap=document.createElement("label");wrap.className="research-form-field";wrap.textContent=label;const el=document.createElement(key==="question"||key==="requiredWords"||key==="dependencies"?"input":"textarea");el.className="research-form-control";el.value=r[key]||"";el.placeholder=label;if(el.tagName==="TEXTAREA")el.rows=3;inputs[key]=el;wrap.append(el);grid.append(wrap);});
+ const save=document.createElement("button");save.className="research-save";save.type="button";save.textContent="حفظ البحث + تسجيل الجلسة";
+ const stamp=document.createElement("small");stamp.className="research-help";stamp.textContent=r.updatedAt?"آخر تحديث: "+new Date(r.updatedAt).toLocaleString("ar"):"لم يُحفظ بعد";
+ save.onclick=()=>{const store=readStore(RESEARCH_KEY),now=new Date().toISOString(),next={...r,sourceRoot:item.source_root,root:item.root,status:status.value,updatedAt:now,history:[...(r.history||[])]};Object.entries(inputs).forEach(([k,v])=>next[k]=v.value.trim());next.history.push({at:now,status:next.status,stoppingPoint:next.stoppingPoint,obstacle:next.obstacle,nextAction:next.nextAction});store[item.source_root]=next;localStorage.setItem(RESEARCH_KEY,JSON.stringify(store));stamp.textContent="حُفظ: "+new Date(now).toLocaleString("ar");drawResearchMap(map);};
+ const histTitle=document.createElement("h4");histTitle.textContent="سجل الجلسات";
+ const hist=document.createElement("div");hist.className="research-history";
+ [...(r.history||[])].reverse().forEach(x=>{const row=document.createElement("article");row.className="research-history-entry";const d=document.createElement("small");d.textContent=new Date(x.at).toLocaleString("ar")+" · "+(RESEARCH_STATES.find(s=>s[0]===x.status)?.[1]||x.status);const t=document.createElement("p");t.textContent=x.stoppingPoint||x.obstacle||x.nextAction||"جلسة محفوظة";row.append(d,t);hist.append(row);});
+ if(!r.history?.length)hist.textContent="لا توجد جلسات محفوظة بعد.";
+ const mapTitle=document.createElement("h4");mapTitle.textContent="خريطة البحث لجميع الجذور";
+ const map=document.createElement("div");map.className="research-map";drawResearchMap(map);
+ const daily=document.createElement("button");daily.type="button";daily.className="research-save";daily.textContent="إغلاق جلسة اليوم وحفظ التقرير اليومي";daily.onclick=saveDailyResearch;
+ box.append(h,statusLabel,p,grid,save,stamp,histTitle,hist,mapTitle,map,daily);return box;
+}
+function drawResearchMap(map){map.replaceChildren();const records=Object.values(readStore(RESEARCH_KEY));const counts=document.createElement("div");counts.className="research-status-summary";RESEARCH_STATES.forEach(([k,l])=>{const s=document.createElement("span");s.className="research-status-chip";s.textContent=l+" · "+records.filter(r=>(r.status||"not-started")===k).length;counts.append(s);});map.append(counts);records.sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||"")).forEach(r=>{const b=document.createElement("button");b.type="button";b.className="research-map-row";const n=document.createElement("strong");n.textContent=r.root;const st=document.createElement("small");st.textContent=RESEARCH_STATES.find(x=>x[0]===r.status)?.[1]||"لم يبدأ";const nx=document.createElement("span");nx.textContent=r.nextAction||r.stoppingPoint||r.question||"لا توجد خطوة تالية";b.append(n,st,nx);b.onclick=()=>openRoot(r.sourceRoot);map.append(b);});if(!records.length)map.append("لا توجد أبحاث مسجلة بعد.");}
+function localDay(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function saveDailyResearch(){const day=localDay(),logs=readStore(DAILY_KEY);if(logs[day]){alert("سجل اليوم موجود مسبقاً.");return;}const all=readStore(RESEARCH_KEY),roots=Object.values(all).filter(r=>(r.history||[]).some(h=>h.at.slice(0,10)===day));logs[day]={date:day,createdAt:new Date().toISOString(),roots:roots.map(r=>({...r,history:undefined}))};localStorage.setItem(DAILY_KEY,JSON.stringify(logs));alert("تم حفظ سجل "+day+" ويشمل "+roots.length+" جذراً. السجل اليومي محفوظ.");}
+function check8pm(){const day=localDay(),logs=readStore(DAILY_KEY);if(new Date().getHours()>=20&&!logs[day]&&!sessionStorage.getItem("alkitab-reminder-"+day)){sessionStorage.setItem("alkitab-reminder-"+day,"1");if(Object.keys(readStore(RESEARCH_KEY)).length)alert("حان موعد مراجعة الكتاب اليومية (8 مساءً). احفظ تقرير اليوم من مساحة البحث.");}}
+setInterval(check8pm,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check8pm();});
+\nfunction showRoot(item) {
   detail.className=""; detail.replaceChildren();
   const root=document.createElement("div"); root.className="detail-root"; root.textContent=item.root;
   const raw=document.createElement("p"); raw.className="detail-meta"; raw.textContent="رمز الجذر في المصدر: "+item.source_root;
@@ -409,7 +441,7 @@ function showRoot(item) {
   } else {
     connectionBanner.textContent="اختر كلمة من خريطة الحروف لعرض جذرها وبيان الحرف المشترك الذي أوصلك إليها.";
   }
-  detail.append(root,raw,meta,connectionBanner,connectionHeading,connectionNote,connectionMap,heading,forms,versesHeading,versesList);
+  detail.append(root,raw,meta,connectionBanner,connectionHeading,connectionNote,connectionMap,researchPanel(item),heading,forms,versesHeading,versesList);
 }
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
   activeBook=button.dataset.book; selectedRoot=null; rootConnectionContext=null;
