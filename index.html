@@ -36,6 +36,19 @@
 
 <section id="script-section" class="script-section" aria-label="النص القرآني">
         <div class="script-heading"><div><p class="eyebrow">النص الأصلي</p><h2>القرآن الكريم</h2></div><span id="script-status" class="script-status">جارٍ تحميل النص...</span></div>
+        <section class="verse-tag-workspace" aria-label="اختيار الآيات وإضافة الوسوم">
+          <div class="verse-tag-toolbar">
+            <div class="verse-selection-summary"><strong id="selected-verse-count">0</strong><span>آيات محددة</span></div>
+            <label class="hashtag-input-label">الوسوم البحثية
+              <input id="hashtag-input" type="text" dir="auto" placeholder="مثال: موس# عصا#" autocomplete="off">
+            </label>
+            <button id="apply-hashtags" class="hashtag-save-button" type="button" disabled>إضافة الوسوم إلى الآيات المحددة</button>
+            <button id="clear-verse-selection" class="hashtag-clear-button" type="button" disabled>إلغاء التحديد</button>
+          </div>
+          <p class="verse-tag-help">حدّد آية أو عدة آيات من النص، ثم اكتب وسمًا أو أكثر. افصل بين الوسوم بمسافة، مثل: موس# عصا#.</p>
+          <div id="hashtag-library" class="hashtag-library" aria-live="polite"></div>
+          <div id="hashtag-results" class="hashtag-results" aria-live="polite" hidden></div>
+        </section>
         <div class="quran-navigation" aria-label="التنقل في القرآن">
           <label class="nav-select"><span>السورة</span><select id="surah-select"><option value="">اختر السورة</option></select></label>
           <label class="nav-select"><span>الآية</span><select id="ayah-select" disabled><option value="">اختر الآية</option></select></label>
