@@ -42,6 +42,9 @@ const hashtagLibrary = document.querySelector("#hashtag-library");
 const hashtagResults = document.querySelector("#hashtag-results");
 const TAGS_KEY = "alkitab-verse-hashtags-v1";
 let selectedVerseKeys = new Set();
+const verseDataByKey = new Map();
+let currentScriptBook = activeBook;
+let currentScriptVerses = [];
 const arabicRootLetters = ["ء","ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
 let selectedRootLetter = "ا";
 
@@ -196,14 +199,15 @@ function applyHashtagsToSelection() {
   const tags = normalizeHashtags(hashtagInput.value);
   if (!selectedVerseKeys.size || !tags.length) return;
   const records = readVerseTags();
-  const currentBook = activeBook;
   selectedVerseKeys.forEach(key => {
-    const verse = currentBook === "quran" ? quranVersesByKey.get(key.replace(/^quran:/u, "")) : null;
+    const entry = verseDataByKey.get(key);
     const existing = records[key] || {};
-    const reference = verse ? getVerseReference(currentBook, verse) : (existing.reference || key);
+    const bookId = entry?.bookId || existing.book;
+    const verse = entry?.verse;
+    const reference = verse ? getVerseReference(bookId, verse) : (existing.reference || key);
     const text = verse ? getVerseText(verse) : (existing.text || "");
     records[key] = {
-      ...existing, book: currentBook, reference,
+      ...existing, book: bookId, reference,
       surah: verse?.surah, ayah: verse?.ayah, text,
       tags: [...new Set([...(existing.tags || []), ...tags])]
     };
@@ -212,10 +216,13 @@ function applyHashtagsToSelection() {
   selectedVerseKeys.clear();
   hashtagInput.value = "";
   updateSelectionToolbar();
-  renderScript([...quranVersesByKey.values()], "quran");
+  renderScript(currentScriptVerses, currentScriptBook);
   renderHashtagLibrary();
 }
 function renderScript(verses, bookId = activeBook) {
+  currentScriptBook = bookId;
+  currentScriptVerses = verses;
+  verses.forEach(verse => verseDataByKey.set(getVerseKey(bookId, verse), {bookId, verse}));
   scriptContainer.replaceChildren();
   const fragment=document.createDocumentFragment();
   let currentSurah=0;
