@@ -34,6 +34,17 @@ const scriptStatus = document.querySelector("#script-status");
 const rootLetterIndex = document.querySelector("#root-letter-index");
 const surahSelect = document.querySelector("#surah-select");
 const ayahSelect = document.querySelector("#ayah-select");
+const selectedVerseCount = document.querySelector("#selected-verse-count");
+const hashtagInput = document.querySelector("#hashtag-input");
+const applyHashtagsButton = document.querySelector("#apply-hashtags");
+const clearVerseSelectionButton = document.querySelector("#clear-verse-selection");
+const hashtagLibrary = document.querySelector("#hashtag-library");
+const hashtagResults = document.querySelector("#hashtag-results");
+const TAGS_KEY = "alkitab-verse-hashtags-v1";
+let selectedVerseKeys = new Set();
+const verseDataByKey = new Map();
+let currentScriptBook = activeBook;
+let currentScriptVerses = [];
 const arabicRootLetters = ["ء","ا","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","ه","و","ي"];
 let selectedRootLetter = "ا";
 
@@ -105,31 +116,167 @@ function parseQac(text) {
   for (const verse of verseItems) verse.words.sort((a,b)=>a.wordNo-b.wordNo);
   return {roots:rootItems,verses:verseItems};
 }
-function renderScript(verses) {
+function getVerseKey(bookId, verse) {
+  if (bookId === "quran") return "quran:" + verse.surah + ":" + verse.ayah;
+  return bookId + ":" + (verse.id || verse.reference || ((verse.chapter || "") + ":" + (verse.verse || verse.number || "")));
+}
+function getVerseReference(bookId, verse) {
+  if (bookId === "quran") return "سورة " + (surahNames[verse.surah-1] || verse.surah) + " · الآية " + verse.ayah;
+  return (verse.bookName || books[bookId]?.label || bookId) + " · " + (verse.reference || ((verse.chapter || "") + ":" + (verse.verse || verse.number || "")));
+}
+function getVerseText(verse) {
+  if (typeof verse.text === "string") return verse.text;
+  return (verse.words || []).map(word => word.form || word.text || "").filter(Boolean).join(" ");
+}
+function readVerseTags() {
+  try { return JSON.parse(localStorage.getItem(TAGS_KEY) || "{}"); }
+  catch (error) { console.warn("Al-Kitab verse tags could not be read:", error); return {}; }
+}
+function writeVerseTags(data) {
+  try { localStorage.setItem(TAGS_KEY, JSON.stringify(data)); }
+  catch (error) { alert("تعذّر حفظ الوسوم في هذا المتصفح."); }
+}
+function normalizeHashtags(value) {
+  const tags = value.split(/[\s,،]+/u).map(part => part.trim()).filter(Boolean)
+    .map(part => part.replace(/^#+|#+$/gu, "")).filter(Boolean)
+    .map(part => part + "#");
+  return [...new Set(tags)];
+}
+function updateSelectionToolbar() {
+  const n = selectedVerseKeys.size;
+  selectedVerseCount.textContent = n.toLocaleString("ar");
+  applyHashtagsButton.disabled = n === 0 || !normalizeHashtags(hashtagInput.value).length;
+  clearVerseSelectionButton.disabled = n === 0;
+}
+function renderHashtagLibrary() {
+  const records = readVerseTags();
+  const totals = new Map();
+  Object.values(records).forEach(record => (record.tags || []).forEach(tag => totals.set(tag, (totals.get(tag) || 0) + 1)));
+  hashtagLibrary.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.className = "hashtag-library-title";
+  heading.textContent = "وسوم البحث";
+  hashtagLibrary.append(heading);
+  if (!totals.size) {
+    const empty = document.createElement("span");
+    empty.className = "hashtag-empty";
+    empty.textContent = "لم تُضف وسوم بعد.";
+    hashtagLibrary.append(empty);
+  } else {
+    [...totals.entries()].sort((a,b) => a[0].localeCompare(b[0], "ar")).forEach(([tag,total]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "hashtag-chip";
+      button.textContent = tag + " · " + total.toLocaleString("ar");
+      button.addEventListener("click", () => showHashtagResults(tag));
+      hashtagLibrary.append(button);
+    });
+  }
+}
+function showHashtagResults(tag) {
+  const records = readVerseTags();
+  const matches = Object.entries(records).filter(([,record]) => (record.tags || []).includes(tag));
+  hashtagResults.hidden = false;
+  hashtagResults.replaceChildren();
+  const heading = document.createElement("h3");
+  heading.textContent = "الآيات المرتبطة بالوسم " + tag;
+  hashtagResults.append(heading);
+  const close = document.createElement("button");
+  close.type = "button"; close.className = "hashtag-clear-button"; close.textContent = "إغلاق النتائج";
+  close.addEventListener("click", () => { hashtagResults.hidden = true; hashtagResults.replaceChildren(); });
+  hashtagResults.append(close);
+  matches.forEach(([,record]) => {
+    const card = document.createElement("article"); card.className = "hashtag-result-card";
+    const ref = document.createElement("strong"); ref.textContent = getVerseReference(record.book, record);
+    const book = document.createElement("small"); book.textContent = books[record.book]?.label || record.book;
+    const verse = document.createElement("p"); verse.textContent = record.text || "النص غير محفوظ";
+    const tags = document.createElement("div"); tags.className = "hashtag-result-tags";
+    (record.tags || []).forEach(item => { const chip=document.createElement("span"); chip.textContent=item; tags.append(chip); });
+    card.append(ref,book,verse,tags); hashtagResults.append(card);
+  });
+}
+function applyHashtagsToSelection() {
+  const tags = normalizeHashtags(hashtagInput.value);
+  if (!selectedVerseKeys.size || !tags.length) return;
+  const records = readVerseTags();
+  selectedVerseKeys.forEach(key => {
+    const entry = verseDataByKey.get(key);
+    const existing = records[key] || {};
+    const bookId = entry?.bookId || existing.book;
+    const verse = entry?.verse;
+    const reference = verse ? getVerseReference(bookId, verse) : (existing.reference || key);
+    const text = verse ? getVerseText(verse) : (existing.text || "");
+    records[key] = {
+      ...existing, book: bookId, reference,
+      surah: verse?.surah, ayah: verse?.ayah, text,
+      tags: [...new Set([...(existing.tags || []), ...tags])]
+    };
+  });
+  writeVerseTags(records);
+  selectedVerseKeys.clear();
+  hashtagInput.value = "";
+  updateSelectionToolbar();
+  renderScript(currentScriptVerses, currentScriptBook);
+  renderHashtagLibrary();
+}
+function renderScript(verses, bookId = activeBook) {
+  currentScriptBook = bookId;
+  currentScriptVerses = verses;
+  verses.forEach(verse => verseDataByKey.set(getVerseKey(bookId, verse), {bookId, verse}));
+  const allVerseTags = readVerseTags();
   scriptContainer.replaceChildren();
   const fragment=document.createDocumentFragment();
-  let currentSurah=0;
+  let currentSection="";
   for (const verse of verses) {
-    if (verse.surah!==currentSurah) {
-      currentSurah=verse.surah;
+    const section = bookId==="quran" ? String(verse.surah) : String(verse.bookName || verse.book || verse.chapterName || "");
+    if (section && section!==currentSection) {
+      currentSection=section;
       const heading=document.createElement("h3");
-      heading.className="surah-heading"; heading.textContent="سورة "+(surahNames[currentSurah-1]||""); fragment.append(heading);
+      heading.className="surah-heading";
+      heading.textContent=bookId==="quran" ? "سورة "+(surahNames[Number(section)-1]||section) : section;
+      fragment.append(heading);
     }
-    const line=document.createElement("p"); line.className="verse-line"; line.id="verse-"+verse.surah+"-"+verse.ayah; line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah);
-    for (const word of verse.words) {
-      if (word.root) {
-        const link=document.createElement("a");
-        link.className="script-word"; link.href="#root="+encodeURIComponent(word.root);
-        link.dataset.root=word.root; link.textContent=word.form; link.title="افتح الجذر "+toArabic(word.root);
-        link.addEventListener("click",event=>{event.preventDefault();openRoot(word.root);});
-        line.append(link,document.createTextNode(" "));
-      } else line.append(document.createTextNode(word.form+" "));
+    const verseKey = getVerseKey(bookId, verse);
+    const line=document.createElement("p"); line.className="verse-line"; line.id=bookId==="quran" ? "verse-"+verse.surah+"-"+verse.ayah : "verse-"+encodeURIComponent(verseKey); line.dataset.verseKey=verseKey;
+    if (bookId==="quran") { line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah); }
+    if (Array.isArray(verse.words)) {
+      for (const word of verse.words) {
+        if (word.root) {
+          const link=document.createElement("a");
+          link.className="script-word"; link.href="#root="+encodeURIComponent(word.root);
+          link.dataset.root=word.root; link.textContent=word.form; link.title="افتح الجذر "+toArabic(word.root);
+          link.addEventListener("click",event=>{event.preventDefault();openRoot(word.root);});
+          line.append(link,document.createTextNode(" "));
+        } else line.append(document.createTextNode((word.form || word.text || "")+" "));
+      }
+    } else {
+      line.append(document.createTextNode(getVerseText(verse)));
     }
-    const marker=document.createElement("span"); marker.className="verse-marker"; marker.textContent="۞ "+verse.ayah;
-    line.append(marker); fragment.append(line);
+    const marker=document.createElement("span"); marker.className="verse-marker"; marker.textContent=bookId==="quran" ? "۞ "+verse.ayah : (verse.marker || "");
+    const selected = selectedVerseKeys.has(verseKey);
+    line.classList.toggle("verse-selected", selected);
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.className = "verse-select-button";
+    selectButton.textContent = selected ? "✓ محددة" : "+ تحديد";
+    selectButton.setAttribute("aria-pressed", String(selected));
+    selectButton.addEventListener("click", () => {
+      if (selectedVerseKeys.has(verseKey)) selectedVerseKeys.delete(verseKey);
+      else selectedVerseKeys.add(verseKey);
+      const isSelected = selectedVerseKeys.has(verseKey);
+      line.classList.toggle("verse-selected", isSelected);
+      selectButton.textContent = isSelected ? "✓ محددة" : "+ تحديد";
+      selectButton.setAttribute("aria-pressed", String(isSelected));
+      updateSelectionToolbar();
+    });
+    const tagWrap = document.createElement("span"); tagWrap.className = "verse-hashtags";
+    const savedTags = allVerseTags[verseKey]?.tags || [];
+    savedTags.forEach(tag => { const chip=document.createElement("button"); chip.type="button"; chip.className="verse-hashtag-chip"; chip.textContent=tag; chip.addEventListener("click",()=>showHashtagResults(tag)); tagWrap.append(chip); });
+    line.append(marker, selectButton, tagWrap); fragment.append(line);
   }
   scriptContainer.append(fragment);
-  scriptStatus.textContent=verses.length.toLocaleString("ar")+" آية · اضغط على الكلمات المرتبطة بجذر";
+  scriptStatus.textContent=verses.length.toLocaleString("ar")+" آية · حدّد آيات متعددة لإضافة الوسوم";
+  updateSelectionToolbar();
 }
 function openRoot(sourceRoot, connectionContext=null) {
   // Resolve both the corpus transliteration and the displayed Arabic root.
@@ -446,7 +593,16 @@ function showRoot(item) {
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
   activeBook=button.dataset.book; selectedRoot=null; rootConnectionContext=null;
   document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab===button));
-  scriptSection.hidden=activeBook!=="quran"; search.value="";
+  scriptSection.hidden=false; search.value="";
+  if(activeBook==="quran") {
+    renderScript([...quranVersesByKey.values()], "quran");
+  } else {
+    scriptContainer.replaceChildren();
+    const empty=document.createElement("p"); empty.className="empty-list";
+    empty.textContent="لم تُضف بيانات الآيات لهذا النص بعد. ستعمل أداة التحديد والوسوم على آياته عند إضافة النص الأصلي.";
+    scriptContainer.append(empty);
+    scriptStatus.textContent="بانتظار إضافة النص الأصلي";
+  }
   history.replaceState(null,"",location.pathname); render();
 }));
 search.addEventListener("input",render);
@@ -468,5 +624,17 @@ async function loadRootData() {
   }
   render();
 }
+hashtagInput.addEventListener("input", updateSelectionToolbar);
+applyHashtagsButton.addEventListener("click", applyHashtagsToSelection);
+clearVerseSelectionButton.addEventListener("click", () => {
+  selectedVerseKeys.clear();
+  scriptContainer.querySelectorAll(".verse-line").forEach(line => {
+    line.classList.remove("verse-selected");
+    const button = line.querySelector(".verse-select-button");
+    if (button) { button.textContent = "+ تحديد"; button.setAttribute("aria-pressed", "false"); }
+  });
+  updateSelectionToolbar();
+});
+renderHashtagLibrary();
 populateSurahNavigation([]); // Populate the surah menu immediately, independently of the remote corpus.
 render(); loadRootData();
