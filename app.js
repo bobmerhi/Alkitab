@@ -137,7 +137,7 @@ function writeVerseTags(data) {
   catch (error) { alert("تعذّر حفظ الوسوم في هذا المتصفح."); }
 }
 function normalizeHashtags(value) {
-  const tags = value.split(/[\\s,،]+/u).map(part => part.trim()).filter(Boolean)
+  const tags = value.split(/[\s,،]+/u).map(part => part.trim()).filter(Boolean)
     .map(part => part.replace(/^#+|#+$/gu, "")).filter(Boolean)
     .map(part => part + "#");
   return [...new Set(tags)];
