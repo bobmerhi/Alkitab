@@ -226,26 +226,33 @@ function renderScript(verses, bookId = activeBook) {
   const allVerseTags = readVerseTags();
   scriptContainer.replaceChildren();
   const fragment=document.createDocumentFragment();
-  let currentSurah=0;
+  let currentSection="";
   for (const verse of verses) {
-    if (verse.surah!==currentSurah) {
-      currentSurah=verse.surah;
+    const section = bookId==="quran" ? String(verse.surah) : String(verse.bookName || verse.book || verse.chapterName || "");
+    if (section && section!==currentSection) {
+      currentSection=section;
       const heading=document.createElement("h3");
-      heading.className="surah-heading"; heading.textContent="سورة "+(surahNames[currentSurah-1]||""); fragment.append(heading);
+      heading.className="surah-heading";
+      heading.textContent=bookId==="quran" ? "سورة "+(surahNames[Number(section)-1]||section) : section;
+      fragment.append(heading);
     }
-    const line=document.createElement("p"); line.className="verse-line"; line.id="verse-"+verse.surah+"-"+verse.ayah; line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah);
-    for (const word of verse.words) {
-      if (word.root) {
-        const link=document.createElement("a");
-        link.className="script-word"; link.href="#root="+encodeURIComponent(word.root);
-        link.dataset.root=word.root; link.textContent=word.form; link.title="افتح الجذر "+toArabic(word.root);
-        link.addEventListener("click",event=>{event.preventDefault();openRoot(word.root);});
-        line.append(link,document.createTextNode(" "));
-      } else line.append(document.createTextNode(word.form+" "));
+    const verseKey = getVerseKey(bookId, verse);
+    const line=document.createElement("p"); line.className="verse-line"; line.id="verse-"+encodeURIComponent(verseKey); line.dataset.verseKey=verseKey;
+    if (bookId==="quran") { line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah); }
+    if (Array.isArray(verse.words)) {
+      for (const word of verse.words) {
+        if (word.root) {
+          const link=document.createElement("a");
+          link.className="script-word"; link.href="#root="+encodeURIComponent(word.root);
+          link.dataset.root=word.root; link.textContent=word.form; link.title="افتح الجذر "+toArabic(word.root);
+          link.addEventListener("click",event=>{event.preventDefault();openRoot(word.root);});
+          line.append(link,document.createTextNode(" "));
+        } else line.append(document.createTextNode((word.form || word.text || "")+" "));
+      }
+    } else {
+      line.append(document.createTextNode(getVerseText(verse)));
     }
     const marker=document.createElement("span"); marker.className="verse-marker"; marker.textContent=bookId==="quran" ? "۞ "+verse.ayah : (verse.marker || "");
-    const verseKey = getVerseKey(bookId, verse);
-    line.dataset.verseKey = verseKey;
     const selected = selectedVerseKeys.has(verseKey);
     line.classList.toggle("verse-selected", selected);
     const selectButton = document.createElement("button");
