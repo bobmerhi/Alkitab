@@ -237,7 +237,7 @@ function renderScript(verses, bookId = activeBook) {
       fragment.append(heading);
     }
     const verseKey = getVerseKey(bookId, verse);
-    const line=document.createElement("p"); line.className="verse-line"; line.id="verse-"+encodeURIComponent(verseKey); line.dataset.verseKey=verseKey;
+    const line=document.createElement("p"); line.className="verse-line"; line.id=bookId==="quran" ? "verse-"+verse.surah+"-"+verse.ayah : "verse-"+encodeURIComponent(verseKey); line.dataset.verseKey=verseKey;
     if (bookId==="quran") { line.dataset.surah=String(verse.surah); line.dataset.ayah=String(verse.ayah); }
     if (Array.isArray(verse.words)) {
       for (const word of verse.words) {
