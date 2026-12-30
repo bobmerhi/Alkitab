@@ -172,14 +172,13 @@ function renderRootLetterIndex() {
     rootLetterIndex.append(button);
   }
 }
-function populateSurahNavigation(verses) {
+function populateSurahNavigation(verses=[]) {
   const counts=new Map();
   for (const verse of verses) counts.set(verse.surah,Math.max(counts.get(verse.surah)||0,verse.ayah));
+  // Always expose all 114 canonical surah names, even before the corpus is available.
   surahSelect.replaceChildren(new Option("اختر السورة",""));
   for (let number=1;number<=114;number++) {
-    const option=new Option("سورة "+surahNames[number-1],String(number));
-    if (!counts.has(number)) option.disabled=true;
-    surahSelect.append(option);
+    surahSelect.append(new Option("سورة "+surahNames[number-1],String(number)));
   }
   ayahSelect.replaceChildren(new Option("اختر الآية",""));
   ayahSelect.disabled=true;
@@ -271,7 +270,8 @@ function localDay(){const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 function saveDailyResearch(){const day=localDay(),logs=readStore(DAILY_KEY);if(logs[day]){alert("سجل اليوم موجود مسبقاً.");return;}const all=readStore(RESEARCH_KEY),roots=Object.values(all).filter(r=>(r.history||[]).some(h=>h.at.slice(0,10)===day));logs[day]={date:day,createdAt:new Date().toISOString(),roots:roots.map(r=>({...r,history:undefined}))};localStorage.setItem(DAILY_KEY,JSON.stringify(logs));alert("تم حفظ سجل "+day+" ويشمل "+roots.length+" جذراً. السجل اليومي محفوظ.");}
 function check8pm(){const day=localDay(),logs=readStore(DAILY_KEY);if(new Date().getHours()>=20&&!logs[day]&&!sessionStorage.getItem("alkitab-reminder-"+day)){sessionStorage.setItem("alkitab-reminder-"+day,"1");if(Object.keys(readStore(RESEARCH_KEY)).length)alert("حان موعد مراجعة الكتاب اليومية (8 مساءً). احفظ تقرير اليوم من مساحة البحث.");}}
 setInterval(check8pm,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check8pm();});
-\nfunction showRoot(item) {
+
+function showRoot(item) {
   detail.className=""; detail.replaceChildren();
   const root=document.createElement("div"); root.className="detail-root"; root.textContent=item.root;
   const raw=document.createElement("p"); raw.className="detail-meta"; raw.textContent="رمز الجذر في المصدر: "+item.source_root;
@@ -468,4 +468,5 @@ async function loadRootData() {
   }
   render();
 }
+populateSurahNavigation([]); // Populate the surah menu immediately, independently of the remote corpus.
 render(); loadRootData();
