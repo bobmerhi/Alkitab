@@ -223,6 +223,7 @@ function renderScript(verses, bookId = activeBook) {
   currentScriptBook = bookId;
   currentScriptVerses = verses;
   verses.forEach(verse => verseDataByKey.set(getVerseKey(bookId, verse), {bookId, verse}));
+  const allVerseTags = readVerseTags();
   scriptContainer.replaceChildren();
   const fragment=document.createDocumentFragment();
   let currentSurah=0;
@@ -262,7 +263,7 @@ function renderScript(verses, bookId = activeBook) {
       updateSelectionToolbar();
     });
     const tagWrap = document.createElement("span"); tagWrap.className = "verse-hashtags";
-    const savedTags = readVerseTags()[verseKey]?.tags || [];
+    const savedTags = allVerseTags[verseKey]?.tags || [];
     savedTags.forEach(tag => { const chip=document.createElement("button"); chip.type="button"; chip.className="verse-hashtag-chip"; chip.textContent=tag; chip.addEventListener("click",()=>showHashtagResults(tag)); tagWrap.append(chip); });
     line.append(marker, selectButton, tagWrap); fragment.append(line);
   }
@@ -620,7 +621,12 @@ hashtagInput.addEventListener("input", updateSelectionToolbar);
 applyHashtagsButton.addEventListener("click", applyHashtagsToSelection);
 clearVerseSelectionButton.addEventListener("click", () => {
   selectedVerseKeys.clear();
-  renderScript([...quranVersesByKey.values()], "quran");
+  scriptContainer.querySelectorAll(".verse-line").forEach(line => {
+    line.classList.remove("verse-selected");
+    const button = line.querySelector(".verse-select-button");
+    if (button) { button.textContent = "+ تحديد"; button.setAttribute("aria-pressed", "false"); }
+  });
+  updateSelectionToolbar();
 });
 renderHashtagLibrary();
 populateSurahNavigation([]); // Populate the surah menu immediately, independently of the remote corpus.
